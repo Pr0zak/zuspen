@@ -9,6 +9,7 @@ class App : Application() {
         val prefs = Prefs(this)
         Units.metric = prefs.metric
         ThemeMode.choice = prefs.theme
+        ThemeMode.palette = prefs.palette
         AppLog.init(this)
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { t, e ->

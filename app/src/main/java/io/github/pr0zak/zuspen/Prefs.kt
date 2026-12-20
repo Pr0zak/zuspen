@@ -13,6 +13,11 @@ class Prefs(context: Context) {
         get() = sp.getString("theme", "system")?.takeIf { it in setOf("system", "light", "dark") } ?: "system"
         set(v) = sp.edit().putString("theme", v).apply()
 
+    /** The theme option ([Palettes]): "valve", "teal" or "stone". */
+    var palette: String
+        get() = sp.getString("palette", "valve") ?: "valve"
+        set(v) = sp.edit().putString("palette", v).apply()
+
     /** Metric units (kg, bar) instead of US units. */
     var metric: Boolean
         get() = sp.getBoolean("metric", false)

@@ -378,6 +378,8 @@ fun SuspensionScreen(onBack: (() -> Unit)? = null) {
      */
     fun pickKit(k: Kit) {
         if (k.key == kit.key) return
+        val prev = kit
+        aiAnswer = null; aiError = null
         val keep = JSONObject(otherBikes.toString()).put(kit.key, bikeJson())
         val saved = keep.optJSONObject(k.key)
         keep.remove(k.key)
@@ -386,11 +388,11 @@ fun SuspensionScreen(onBack: (() -> Unit)? = null) {
         } else {
             kit = k
             profiles = defaultProfiles(k)
-            val sameBike = k.bike.id == kit.bike.id
+            val sameBike = k.bike.id == prev.bike.id
             var fresh = baseline(k, setup.weightLbs, setup.style, if (sameBike) setup.wheel else k.bike.wheels.first(), defaultSetup(k))
             // A fork or shock swapped on the same bike: the other part keeps its settings.
             if (sameBike) for (fork in listOf(true, false)) {
-                if (k.part(fork).id != kit.part(fork).id) continue
+                if (k.part(fork).id != prev.part(fork).id) continue
                 val side = if (fork) "fork_" else "shock_"
                 fresh = fresh.copy(clicks = fresh.clicks + setup.clicks.filterKeys { it.startsWith(side) })
                     .let { if (fork) it.copy(forkPsi = setup.forkPsi, forkLever = setup.forkLever) else it.copy(shockPsi = setup.shockPsi, lever = setup.lever) }
@@ -402,13 +404,11 @@ fun SuspensionScreen(onBack: (() -> Unit)? = null) {
         }
     }
 
-    // Autosave on the phone shortly after the last change.
-    LaunchedEffect(setup, profiles, activeName, sag) {
+    // Save on the phone on each change, so nothing is lost when the app is closed right after.
+    LaunchedEffect(setup, profiles, activeName, sag, kit, otherBikes) {
         if (!loaded) return@LaunchedEffect
-        delay(700)
         val body = payload()
-        if (body == prefs.suspensionJson) return@LaunchedEffect
-        prefs.suspensionJson = body
+        withContext(Dispatchers.IO) { if (body != prefs.suspensionJson) prefs.suspensionJson = body }
     }
 
     fun saveToProfile(name: String) {
@@ -430,7 +430,7 @@ fun SuspensionScreen(onBack: (() -> Unit)? = null) {
         topBar = {
             Bar("Zuspen", "${kit.fork.short} fork · ${kit.shock.short} shock · clicks out from closed", onBack) {
                 ProfilePill(active?.name, changes.size) { sheet = SheetKind.Profiles }
-                Spacer(Modifier.width(8.dp))
+                ThemeMenu()
             }
         },
         snackbarHost = { SnackbarHost(snackbar) },
@@ -605,6 +605,7 @@ fun SuspensionScreen(onBack: (() -> Unit)? = null) {
                         onApply = { list ->
                             val before = setup
                             setup = list.fold(setup) { acc, ch -> acc.withSetting(kit, ch.setting, ch.to) }
+                            sheet = null
                             scope.launch {
                                 val r = snackbar.showSnackbar("Applied ${list.size} ${if (list.size == 1) "change" else "changes"}", actionLabel = "Undo", duration = SnackbarDuration.Long)
                                 if (r == SnackbarResult.ActionPerformed) setup = before
@@ -1166,6 +1167,7 @@ private fun ProfileSheet(
 ) {
     var confirmDelete by remember { mutableStateOf<Profile?>(null) }
     val hasActive = profiles.any { it.name == activeName }
+    Column(Modifier.verticalScroll(rememberScrollState())) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         SheetTitle("Setup profiles", Modifier.weight(1f))
         TextButton(onClick = onCompare) { Text("Compare") }
@@ -1211,6 +1213,7 @@ private fun ProfileSheet(
     }
     Text("Fork values read ${dialNames(kit, true)}, shock ${dialNames(kit, false)}, in clicks out.", fontSize = 11.5.sp,
         color = Avx.c.mute, modifier = Modifier.padding(top = 8.dp))
+    }
 
     confirmDelete?.let { p ->
         AlertDialog(
@@ -1463,8 +1466,16 @@ private fun AiKeySection(st: AiKeyStatus, busy: Boolean, error: String?, onKey: 
                     testing = true
                     testNote = null
                     scope.launch {
-                        testNote = io.github.pr0zak.zuspen.ai.AskAi.testKey(context)
-                        testing = false
+                        testNote = try {
+                            io.github.pr0zak.zuspen.ai.AskAi.testKey(context)
+                        } catch (e: kotlinx.coroutines.CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            AppLog.w("Zuspen", "Key test failed: ${e.javaClass.simpleName}")
+                            "Something went wrong (${e.javaClass.simpleName})."
+                        } finally {
+                            testing = false
+                        }
                     }
                 }) { Text(if (testing) "Testing…" else "Test") }
                 TextButton(onClick = { editing = true }) { Text("Change") }

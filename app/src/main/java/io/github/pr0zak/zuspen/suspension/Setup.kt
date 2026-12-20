@@ -204,6 +204,9 @@ fun baseline(kit: Kit, weight: Int, style: String, wheel: String, current: Setup
         "enduro" -> { fPsi += 4; sPsi += 8; bump(true, "lsc", -2); bump(true, "hsc", -1); bump(false, "lsc", -2) }
         "park" -> { fPsi += 7; sPsi += 15; bump(true, "lsc", -3); bump(true, "hsc", -2); bump(true, "hsr", -1); bump(false, "lsr", -1) }
     }
+    // Keep the air inside the part's published range after the offsets above.
+    fPsi = fPsi.coerceIn(kit.fork.sag.psiLo, maxOf(kit.fork.sag.psiLo, kit.fork.sag.psiHi))
+    sPsi = sPsi.coerceIn(kit.shock.sag.psiLo, maxOf(kit.shock.sag.psiLo, kit.shock.sag.psiHi))
     return Setup(
         bike = kit.bike.id, weightLbs = weight, style = style, wheel = wheel,
         forkPsi = fPsi, shockPsi = sPsi,

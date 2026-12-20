@@ -19,10 +19,8 @@ import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.sp
 
 /**
- * Design tokens from the redesign concept (design/redesign/concept.html):
- * a bike computer's cockpit. Dark first, mint stays the brand colour, rider
- * power is always blue, motor power always orange, and each assist level
- * keeps one colour everywhere.
+ * Design tokens, carried over from ZevoSync. [Palettes] sets Zuspen's own
+ * ground, text and accent on top of these.
  */
 @Immutable
 data class AvxColors(
@@ -76,7 +74,70 @@ val LightTokens = AvxColors(
     altRamp = listOf(Color(0xFFD3DBD7), Color(0xFF6F7C77), Color(0xFF2B3431)),
 )
 
-val LocalAvx = staticCompositionLocalOf { DarkTokens }
+/**
+ * Zuspen's theme options, each a dark and a light set. The base sets above keep the
+ * colours the screen does not theme (rider, motor, zones); these change the ground,
+ * panels, text and the brand accent. "valve" matches the Valve Z logo.
+ */
+object Palettes {
+    data class Option(val id: String, val name: String, val dark: AvxColors, val light: AvxColors)
+
+    /** Near-black like the logo's valve cap, lime accent, teal for the light set's accent. */
+    val Valve = Option(
+        "valve", "Valve",
+        dark = DarkTokens.copy(
+            app = Color(0xFF111316), panel = Color(0xFF181B20), panel2 = Color(0xFF20242A), line = Color(0xFF2C3139),
+            ink = Color(0xFFE8EAEE), ink2 = Color(0xFFA9AFB8), mute = Color(0xFF8A919B),
+            accent = Color(0xFFC6F432), accentInk = Color(0xFF14161B), accentSoft = Color(0x26C6F432),
+            good = Color(0xFFC6F432),
+        ),
+        light = LightTokens.copy(
+            app = Color(0xFFF5F6F3), panel = Color(0xFFFFFFFF), panel2 = Color(0xFFECEFEA), line = Color(0xFFDADFD7),
+            ink = Color(0xFF14161B), ink2 = Color(0xFF474D55), mute = Color(0xFF5E646C),
+            accent = Color(0xFF1E6B66), accentInk = Color(0xFFFFFFFF), accentSoft = Color(0x33C6F432),
+            good = Color(0xFF1E6B66),
+        ),
+    )
+
+    /** The logo's teal as the ground, lime accent. */
+    val Teal = Option(
+        "teal", "Teal",
+        dark = DarkTokens.copy(
+            app = Color(0xFF0B1C1B), panel = Color(0xFF112725), panel2 = Color(0xFF17312E), line = Color(0xFF214340),
+            ink = Color(0xFFE6F0EE), ink2 = Color(0xFFA3BAB7), mute = Color(0xFF86A09C),
+            accent = Color(0xFFC6F432), accentInk = Color(0xFF0B1C1B), accentSoft = Color(0x26C6F432),
+            good = Color(0xFFC6F432),
+        ),
+        light = LightTokens.copy(
+            app = Color(0xFFEEF5F4), panel = Color(0xFFFFFFFF), panel2 = Color(0xFFE0EDEB), line = Color(0xFFCADDDA),
+            ink = Color(0xFF0B1C1B), ink2 = Color(0xFF3E5653), mute = Color(0xFF55706C),
+            accent = Color(0xFF1E6B66), accentInk = Color(0xFFFFFFFF), accentSoft = Color(0x261E6B66),
+            good = Color(0xFF1E6B66),
+        ),
+    )
+
+    /** Warm stone ground, teal accent with lime kept for highlights; light-first. */
+    val Stone = Option(
+        "stone", "Stone",
+        dark = DarkTokens.copy(
+            app = Color(0xFF171614), panel = Color(0xFF201E1B), panel2 = Color(0xFF2A2723), line = Color(0xFF38342E),
+            ink = Color(0xFFEDEAE4), ink2 = Color(0xFFB3ADA3), mute = Color(0xFF948E84),
+            accent = Color(0xFF5CC2B8), accentInk = Color(0xFF0E2422), accentSoft = Color(0x265CC2B8),
+            good = Color(0xFF5CC2B8),
+        ),
+        light = LightTokens.copy(
+            app = Color(0xFFF3F1EA), panel = Color(0xFFFFFDF8), panel2 = Color(0xFFE9E5DA), line = Color(0xFFD9D3C5),
+            ink = Color(0xFF1C1A17), ink2 = Color(0xFF4F4A42), mute = Color(0xFF686257),
+            accent = Color(0xFF1E6B66), accentInk = Color(0xFFFFFFFF), accentSoft = Color(0x40C6F432),
+            good = Color(0xFF1E6B66),
+        ),
+    )
+
+    val all = listOf(Valve, Teal, Stone)
+    fun of(id: String) = all.firstOrNull { it.id == id } ?: Valve
+}
+
+val LocalAvx = staticCompositionLocalOf { Palettes.Valve.dark }
 
 /** The current token set: `Avx.c.accent`, `Avx.c.motor`, … */
 object Avx {
@@ -119,7 +180,7 @@ object Palette {
 
 private fun scheme(t: AvxColors) = if (t.dark) darkColorScheme(
     primary = t.accent, onPrimary = t.accentInk,
-    primaryContainer = Color(0xFF16402F), onPrimaryContainer = Color(0xFFB4F2D6),
+    primaryContainer = t.panel2, onPrimaryContainer = t.accent,
     secondary = t.you, onSecondary = Color(0xFF0B2240),
     secondaryContainer = Color(0xFF22344F), onSecondaryContainer = Color(0xFFD3E4FF),
     background = t.app, onBackground = t.ink,
@@ -131,7 +192,7 @@ private fun scheme(t: AvxColors) = if (t.dark) darkColorScheme(
     error = t.crit,
 ) else lightColorScheme(
     primary = t.accent, onPrimary = t.accentInk,
-    primaryContainer = Color(0xFFC6F1DD), onPrimaryContainer = Color(0xFF00281A),
+    primaryContainer = t.panel2, onPrimaryContainer = t.accent,
     secondary = t.you, onSecondary = Color.White,
     secondaryContainer = Color(0xFFD7E6FB), onSecondaryContainer = Color(0xFF0B2240),
     background = t.app, onBackground = t.ink,
@@ -146,12 +207,15 @@ private fun scheme(t: AvxColors) = if (t.dark) darkColorScheme(
 /** Light, dark, or as the phone is set ("system"), from Settings. Compose state, so the app redraws on change. */
 object ThemeMode {
     var choice by androidx.compose.runtime.mutableStateOf("system")
+    /** The theme option's id ([Palettes]). */
+    var palette by androidx.compose.runtime.mutableStateOf("valve")
 }
 
 @Composable
 fun ZuspenTheme(content: @Composable () -> Unit) {
     val dark = when (ThemeMode.choice) { "light" -> false; "dark" -> true; else -> isSystemInDarkTheme() }
-    val t = if (dark) DarkTokens else LightTokens
+    val p = Palettes.of(ThemeMode.palette)
+    val t = if (dark) p.dark else p.light
     AssistColors.tokens = t
     CompositionLocalProvider(LocalAvx provides t) {
         MaterialTheme(colorScheme = scheme(t), content = content)

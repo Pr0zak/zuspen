@@ -35,7 +35,8 @@ class SecretStore(context: Context) {
         if (value.isNullOrEmpty()) { sp.edit().remove(name).commit(); return }
         val out = try {
             encrypt(value)
-        } catch (e: java.security.GeneralSecurityException) {
+        } catch (e: Exception) {
+            if (e !is java.security.GeneralSecurityException && e !is java.security.ProviderException) throw e
             // The Keystore key was lost or invalidated (an OS reset): start a
             // new one. Secrets saved under the old key can no longer be read.
             synchronized(LOCK) { KeyStore.getInstance("AndroidKeyStore").apply { load(null) }.deleteEntry(ALIAS) }

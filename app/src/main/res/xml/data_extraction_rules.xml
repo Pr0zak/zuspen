@@ -1,11 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- No Android cloud backup or device-to-device copy: the Ask AI key is encrypted
-     with a key that stays on this phone, so a restored copy could not be read. -->
+     with a key that stays on this phone, so a restored copy could not be read,
+     and the app log stays on this phone. -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="sharedpref" path="." />
+        <exclude domain="file" path="." />
     </cloud-backup>
     <device-transfer>
         <exclude domain="sharedpref" path="." />
+        <exclude domain="file" path="." />
     </device-transfer>
 </data-extraction-rules>

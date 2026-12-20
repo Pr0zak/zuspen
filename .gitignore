@@ -15,3 +15,6 @@ build/
 # Secrets
 .env
 *.env
+
+# Phone and emulator screenshots
+design/shots/

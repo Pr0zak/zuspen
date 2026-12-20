@@ -122,44 +122,6 @@ fun AppHead(title: String, subtitle: String? = null, right: @Composable () -> Un
     }
 }
 
-/**
- * Two small slider switches for the header: units (mi ↔ km) and theme (sun ↔ moon). The thumb
- * sits under the choice in use; a tap switches. Both save the same settings as Settings →
- * Display, where "As phone" can be picked again.
- */
-@Composable
-fun DisplayToggles() {
-    val c = Avx.c
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val prefs = Prefs(context)
-    @Composable
-    fun slider(label: String, right: Boolean, onToggle: () -> Unit, left: @Composable () -> Unit, rightContent: @Composable () -> Unit) {
-        val x by androidx.compose.animation.core.animateDpAsState(if (right) 30.dp else 2.dp, label = "thumb")
-        Box(
-            Modifier.minimumInteractiveComponentSize().width(60.dp).height(32.dp).clip(RoundedCornerShape(10.dp)).background(c.panel2)
-                .border(1.dp, c.line, RoundedCornerShape(10.dp))
-                .toggleable(value = right, role = Role.Switch, onValueChange = { onToggle() })
-                .semantics { contentDescription = label },
-        ) {
-            Box(Modifier.offset(x = x, y = 2.dp).size(28.dp).clip(RoundedCornerShape(8.dp)).background(c.accentSoft).border(1.dp, c.accent.copy(alpha = 0.5f), RoundedCornerShape(8.dp)))
-            Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { left() }
-                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { rightContent() }
-            }
-        }
-    }
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-        val metric = Units.metric
-        slider("Metric units", metric, { Units.metric = !metric; prefs.metric = !metric },
-            { Text("mi", style = AvxType.mono, fontSize = 11.sp, color = if (!metric) c.accent else c.mute) },
-            { Text("km", style = AvxType.mono, fontSize = 11.sp, color = if (metric) c.accent else c.mute) })
-        val dark = c.dark
-        slider("Dark theme", dark, { val next = if (dark) "light" else "dark"; ThemeMode.choice = next; prefs.theme = next },
-            { Icon(Icons.Filled.LightMode, null, Modifier.size(15.dp), tint = if (!dark) c.accent else c.mute) },
-            { Icon(Icons.Filled.DarkMode, null, Modifier.size(15.dp), tint = if (dark) c.accent else c.mute) })
-    }
-}
-
 /** Faint contour lines behind a card, like a topo map. */
 fun Modifier.topo(color: Color, seed: Int = 3): Modifier = this.drawBehind {
     val rnd = java.util.Random(seed.toLong())
