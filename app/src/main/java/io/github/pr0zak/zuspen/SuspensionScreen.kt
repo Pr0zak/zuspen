@@ -80,6 +80,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.heightIn
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -248,6 +252,10 @@ private fun uniqueName(name: String, taken: List<String>): String {
     return "$name $n"
 }
 
+/** One thread for saving, so an older save can never land after a newer one. */
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+private val saveDispatcher = Dispatchers.IO.limitedParallelism(1)
+
 private sealed interface SheetKind {
     data class Dial(val adj: Adj) : SheetKind
     data class Air(val fork: Boolean) : SheetKind
@@ -279,6 +287,7 @@ fun SuspensionScreen(onBack: (() -> Unit)? = null) {
     var bikeId by remember { mutableStateOf("b1") }
     var stored by remember { mutableStateOf(mapOf<String, JSONObject>()) }
     var addBikeDialog by remember { mutableStateOf(false) }
+    var aiJob by remember { mutableStateOf<Job?>(null) }
     var loaded by remember { mutableStateOf(false) }
     var sheet by remember { mutableStateOf<SheetKind?>(null) }
     var showCompare by remember { mutableStateOf(false) }
@@ -318,13 +327,12 @@ fun SuspensionScreen(onBack: (() -> Unit)? = null) {
         }
     }
 
-    /** Starts [k] from its defaults, keeping the rider's weight and style. */
+    /** Starts [k] from its defaults, keeping the rider's weight. */
     fun startFresh(k: Kit) {
         val w = setup.weightLbs
-        val style = setup.style
         kit = k
         profiles = defaultProfiles(k)
-        setup = baseline(k, w, style, k.bike.wheels.first(), defaultSetup(k))
+        setup = baseline(k, w, defaultSetup(k).style, k.bike.wheels.first(), defaultSetup(k))
         activeName = NO_PROFILE
         sag = emptyMap()
         otherBikes = JSONObject()
@@ -337,14 +345,15 @@ fun SuspensionScreen(onBack: (() -> Unit)? = null) {
             applyJson(obj)
             garage = listOf(GarageBike("b1", kit.bike.name))
             bikeId = "b1"
+            stored = emptyMap()
             return
         }
         val list = mutableListOf<GarageBike>()
         val saved = mutableMapOf<String, JSONObject>()
         for (i in 0 until arr.length()) {
             val o = arr.optJSONObject(i) ?: continue
-            val id = o.optString("id").ifBlank { "b${i + 1}" }
-            if (list.any { it.id == id }) continue
+            var id = o.optString("id").ifBlank { "b${i + 1}" }
+            while (list.any { it.id == id }) id += "x"
             list += GarageBike(id, o.optString("name").ifBlank { "Bike ${i + 1}" })
             o.optJSONObject("setup")?.let { saved[id] = it }
         }
@@ -366,7 +375,7 @@ fun SuspensionScreen(onBack: (() -> Unit)? = null) {
 
     /** This bike's setup, sag and profiles, as saved. */
     fun bikeJson(): JSONObject = setup.toJson(kit).apply {
-        put("active_profile", if (active != null) activeName else NO_PROFILE)
+        put("active_profile", if (profiles.any { it.name == activeName }) activeName else NO_PROFILE)
         put("sag", sag.toJson())
         put("profiles", JSONArray().apply { profiles.forEach { p -> put(p.setup.toJson(kit).put("name", p.name)) } })
     }
@@ -382,28 +391,38 @@ fun SuspensionScreen(onBack: (() -> Unit)? = null) {
         }
     }).toString()
 
+    /** Clears what belongs to the bike being left: Ask AI, a pending Undo, an open question. */
+    fun leaveBike() {
+        aiJob?.cancel(); aiJob = null
+        aiBusy = false; aiAnswer = null; aiError = null; aiFeel = ""
+        snackbar.currentSnackbarData?.dismiss()
+        confirmLoad = null
+    }
+
     fun switchBike(id: String) {
         if (id == bikeId || garage.none { it.id == id }) return
         val keep = stored + (bikeId to payloadJson())
         val saved = keep[id]
         stored = keep - id
         bikeId = id
-        aiAnswer = null; aiError = null
+        leaveBike()
         if (saved != null) applyJson(saved) else startFresh(catalog.kit(null))
     }
 
     fun addBike(name: String, model: String) {
-        val id = "b" + System.currentTimeMillis().toString(36)
+        val id = "b" + java.util.UUID.randomUUID().toString().take(8)
         stored = stored + (bikeId to payloadJson())
         garage = garage + GarageBike(id, uniqueName(name, garage.map { it.name }))
         bikeId = id
-        aiAnswer = null; aiError = null
+        leaveBike()
         startFresh(catalog.kit(model))
     }
 
-    fun renameBike(name: String) {
+    /** Renames the active bike; returns the name used (with a number added when taken). */
+    fun renameBike(name: String): String {
         val n = uniqueName(name, garage.filter { it.id != bikeId }.map { it.name })
         garage = garage.map { if (it.id == bikeId) it.copy(name = n) else it }
+        return n
     }
 
     fun deleteBike() {
@@ -414,7 +433,7 @@ fun SuspensionScreen(onBack: (() -> Unit)? = null) {
         garage = rest
         stored = stored - next.id
         bikeId = next.id
-        aiAnswer = null; aiError = null
+        leaveBike()
         if (saved != null) applyJson(saved) else startFresh(catalog.kit(null))
     }
 
@@ -425,7 +444,11 @@ fun SuspensionScreen(onBack: (() -> Unit)? = null) {
     fun pickKit(k: Kit) {
         if (k.key == kit.key) return
         val prev = kit
-        aiAnswer = null; aiError = null
+        leaveBike()
+        // A bike still named after its model takes the new model's name.
+        if (k.bike.id != prev.bike.id) garage.firstOrNull { it.id == bikeId }?.takeIf { it.name == prev.bike.name }?.let {
+            renameBike(k.bike.name)
+        }
         val keep = JSONObject(otherBikes.toString()).put(kit.key, bikeJson())
         val saved = keep.optJSONObject(k.key)
         keep.remove(k.key)
@@ -454,7 +477,7 @@ fun SuspensionScreen(onBack: (() -> Unit)? = null) {
     LaunchedEffect(setup, profiles, activeName, sag, kit, otherBikes, garage, bikeId, stored) {
         if (!loaded) return@LaunchedEffect
         val body = payload()
-        withContext(Dispatchers.IO) { if (body != prefs.suspensionJson) prefs.suspensionJson = body }
+        withContext(saveDispatcher) { if (body != prefs.suspensionJson) prefs.suspensionJson = body }
     }
 
     fun saveToProfile(name: String) {
@@ -471,8 +494,15 @@ fun SuspensionScreen(onBack: (() -> Unit)? = null) {
         sheet = null
     }
 
+    /** Loads [p], asking first when dials that are not in a saved profile would be lost. */
     fun pickProfile(p: Profile) {
-        if (changes.isNotEmpty() && p.name != activeName) confirmLoad = p else loadProfile(p)
+        val now = profiles.firstOrNull { it.name == activeName }
+        val unsaved = if (now != null) setup.changesFrom(kit, now.setup) else setup.changesFrom(kit, p.setup)
+        when {
+            p.name == activeName && unsaved.isEmpty() -> sheet = null
+            unsaved.isNotEmpty() -> confirmLoad = p
+            else -> loadProfile(p)
+        }
     }
 
     val c = Avx.c
@@ -492,12 +522,12 @@ fun SuspensionScreen(onBack: (() -> Unit)? = null) {
             // Bikes, then the active bike's profiles: one tap to switch.
             SwitchRow {
                 garage.forEach { b -> SwitchChip(b.name, b.id == bikeId, Icons.Filled.PedalBike) { switchBike(b.id) } }
-                SwitchChip("Add bike", false, Icons.Filled.Add) { addBikeDialog = true }
+                SwitchChip("Add bike", null, Icons.Filled.Add) { if (!addBikeDialog) addBikeDialog = true }
             }
             BikeRow(kit) { sheet = SheetKind.Bike }
             SwitchRow {
                 profiles.forEach { p -> SwitchChip(p.name, p.name == activeName, null) { pickProfile(p) } }
-                SwitchChip("Profiles", false, Icons.Filled.Tune) { sheet = SheetKind.Profiles }
+                SwitchChip("Profiles", null, Icons.Filled.Tune) { sheet = SheetKind.Profiles }
             }
 
             // Match status: which profile, and how far the knobs are from it.
@@ -613,7 +643,7 @@ fun SuspensionScreen(onBack: (() -> Unit)? = null) {
                     is SheetKind.Air -> AirSheet(kit, current.fork, setup, active, onChange = { setup = it }, onDone = { sheet = null })
                     SheetKind.Rider -> RiderSheet(kit, setup, onChange = { setup = it }, onDone = { sheet = null })
                     SheetKind.Bike -> BikeSheet(
-                        catalog, kit, garage.first { it.id == bikeId }.name, canDelete = garage.size > 1,
+                        catalog, kit, garage.firstOrNull { it.id == bikeId }?.name ?: kit.bike.name, canDelete = garage.size > 1,
                         onRename = { renameBike(it) },
                         onDelete = { deleteBike(); sheet = null },
                     ) { pickKit(it); sheet = null }
@@ -658,7 +688,8 @@ fun SuspensionScreen(onBack: (() -> Unit)? = null) {
                                 put("active_profile", if (active != null) activeName else NO_PROFILE)
                                 put("sag", sag.toJson())
                             }
-                            scope.launch {
+                            aiJob?.cancel()
+                            aiJob = scope.launch {
                                 val (a, err) = askAi(context, aiFeel.trim(), body)
                                 aiAnswer = a; aiError = err; aiBusy = false
                                 aiKey = fetchAiStatus(context).copy(saves = aiKey?.saves ?: 0) // the day's question count
@@ -666,22 +697,24 @@ fun SuspensionScreen(onBack: (() -> Unit)? = null) {
                         },
                         onApply = { list ->
                             val before = setup
+                            val where = bikeId to kit.key
                             setup = list.fold(setup) { acc, ch -> acc.withSetting(kit, ch.setting, ch.to) }
                             sheet = null
                             scope.launch {
                                 val r = snackbar.showSnackbar("Applied ${list.size} ${if (list.size == 1) "change" else "changes"}", actionLabel = "Undo", duration = SnackbarDuration.Long)
-                                if (r == SnackbarResult.ActionPerformed) setup = before
+                                if (r == SnackbarResult.ActionPerformed && (bikeId to kit.key) == where) setup = before
                             }
                         },
                         onClear = { aiAnswer = null; aiError = null },
                     )
                     SheetKind.Diagnose -> DiagnoseSheet(kit, setup) { s ->
                         val before = setup
+                        val where = bikeId to kit.key
                         setup = s.apply(kit, setup)
                         sheet = null
                         scope.launch {
                             val r = snackbar.showSnackbar("Applied: ${s.action(kit)}", actionLabel = "Undo", duration = SnackbarDuration.Long)
-                            if (r == SnackbarResult.ActionPerformed) setup = before
+                            if (r == SnackbarResult.ActionPerformed && (bikeId to kit.key) == where) setup = before
                         }
                     }
                 }
@@ -704,7 +737,12 @@ fun SuspensionScreen(onBack: (() -> Unit)? = null) {
         AlertDialog(
             onDismissRequest = { confirmLoad = null },
             title = { Text("Load \"${p.name}\"?") },
-            text = { Text("${changes.size} unsaved ${if (changes.size == 1) "change" else "changes"} to \"$activeName\" will be lost.") },
+            text = {
+                Text(
+                    if (active == null) "The dials as set now are not in a profile and will be replaced."
+                    else "${changes.size} unsaved ${if (changes.size == 1) "change" else "changes"} to \"$activeName\" will be lost.",
+                )
+            },
             confirmButton = { Button(shape = AvxButtonShape, onClick = { loadProfile(p); confirmLoad = null }) { Text("Load") } },
             dismissButton = { TextButton(onClick = { confirmLoad = null }) { Text("Cancel") } },
         )
@@ -722,29 +760,34 @@ fun SuspensionScreen(onBack: (() -> Unit)? = null) {
 @Composable
 private fun SwitchRow(content: @Composable () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) { content() }
 }
 
+/** A bike or profile to switch to ([on] true or false), or an action button ([on] null). */
 @Composable
-private fun SwitchChip(label: String, on: Boolean, icon: ImageVector?, onClick: () -> Unit) {
+private fun SwitchChip(label: String, on: Boolean?, icon: ImageVector?, onClick: () -> Unit) {
     val c = Avx.c
+    val picked = on == true
     Row(
         Modifier.minimumInteractiveComponentSize().clip(AvxButtonShape)
-            .background(if (on) c.accentSoft else c.panel)
-            .border(1.dp, if (on) c.accent.copy(alpha = 0.6f) else c.line, AvxButtonShape)
-            .selectable(selected = on, role = Role.Tab, onClick = onClick)
+            .background(if (picked) c.accentSoft else c.panel)
+            .border(1.dp, if (picked) c.accent.copy(alpha = 0.6f) else c.line, AvxButtonShape)
+            .then(
+                if (on == null) Modifier.clickable(role = Role.Button, onClick = onClick)
+                else Modifier.selectable(selected = on, role = Role.RadioButton, onClick = onClick),
+            )
             .padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
-            Icon(icon, null, tint = if (on) c.accent else c.ink2, modifier = Modifier.size(16.dp))
+            Icon(icon, null, tint = if (picked) c.accent else c.ink2, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(6.dp))
         }
-        Text(label.let { if (it.length > 22) it.take(21) + "…" else it }, color = if (on) c.accent else c.ink,
-            fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        Text(label, color = if (picked) c.accent else c.ink, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold,
+            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 220.dp))
     }
 }
 
@@ -762,9 +805,9 @@ private fun AddBikeDialog(catalog: Catalog, current: String, onDismiss: () -> Un
                     placeholder = { Text("e.g. Trail bike") }, modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(10.dp))
                 Lbl("Model")
-                catalog.bikes.forEach { b ->
+                Column(Modifier.selectableGroup()) { catalog.bikes.forEach { b ->
                     Row(
-                        Modifier.fillMaxWidth().selectable(selected = b.id == model, role = Role.RadioButton) { model = b.id }
+                        Modifier.fillMaxWidth().heightIn(min = 48.dp).selectable(selected = b.id == model, role = Role.RadioButton) { model = b.id }
                             .padding(vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -772,7 +815,7 @@ private fun AddBikeDialog(catalog: Catalog, current: String, onDismiss: () -> Un
                         Spacer(Modifier.width(8.dp))
                         Text(b.name, color = c.ink)
                     }
-                }
+                } }
             }
         },
         confirmButton = {
@@ -970,7 +1013,7 @@ private fun BikeSheet(
     kit: Kit,
     name: String,
     canDelete: Boolean,
-    onRename: (String) -> Unit,
+    onRename: (String) -> String,
     onDelete: () -> Unit,
     onPick: (Kit) -> Unit,
 ) {
@@ -996,7 +1039,7 @@ private fun BikeSheet(
     SheetTitle("Your bike")
     Row(verticalAlignment = Alignment.CenterVertically) {
         OutlinedTextField(field, { field = it }, singleLine = true, label = { Text("Name") }, modifier = Modifier.weight(1f))
-        TextButton(onClick = { onRename(field.trim()) }, enabled = field.isNotBlank() && field.trim() != name) { Text("Rename") }
+        TextButton(onClick = { field = onRename(field.trim()) }, enabled = field.isNotBlank() && field.trim() != name) { Text("Rename") }
     }
     Spacer(Modifier.height(6.dp))
     Text("Each model and each fitted part keeps its own dials and profiles.", fontSize = 12.5.sp, color = c.ink2)

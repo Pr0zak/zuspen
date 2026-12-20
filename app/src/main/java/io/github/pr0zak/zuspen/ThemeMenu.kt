@@ -20,7 +20,8 @@ import androidx.compose.ui.platform.LocalContext
 /** The top bar's display button: light or dark, and the weight unit. */
 @Composable
 fun ThemeMenu() {
-    val prefs = Prefs(LocalContext.current)
+    val context = LocalContext.current
+    val prefs = remember(context) { Prefs(context) }
     var open by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { open = true }) { Icon(Icons.Filled.Settings, "Display and units", tint = Avx.c.ink2) }
