@@ -86,16 +86,16 @@ object Palettes {
     val Valve = Option(
         "valve", "Valve",
         dark = DarkTokens.copy(
-            app = Color(0xFF111316), panel = Color(0xFF181B20), panel2 = Color(0xFF20242A), line = Color(0xFF2C3139),
-            ink = Color(0xFFE8EAEE), ink2 = Color(0xFFA9AFB8), mute = Color(0xFF8A919B),
-            accent = Color(0xFFC6F432), accentInk = Color(0xFF14161B), accentSoft = Color(0x26C6F432),
+            app = Color(0xFF0D0F12), panel = Color(0xFF171A1F), panel2 = Color(0xFF22272F), line = Color(0xFF363E49),
+            ink = Color(0xFFE8EAEE), ink2 = Color(0xFFA9AFB8), mute = Color(0xFF98A0AB),
+            accent = Color(0xFFC6F432), accentInk = Color(0xFF14161B), accentSoft = Color(0x5A1E6B66),
             good = Color(0xFFC6F432),
         ),
         light = LightTokens.copy(
-            app = Color(0xFFF5F6F3), panel = Color(0xFFFFFFFF), panel2 = Color(0xFFECEFEA), line = Color(0xFFDADFD7),
-            ink = Color(0xFF14161B), ink2 = Color(0xFF474D55), mute = Color(0xFF5E646C),
-            accent = Color(0xFF1E6B66), accentInk = Color(0xFFFFFFFF), accentSoft = Color(0x33C6F432),
-            good = Color(0xFF1E6B66),
+            app = Color(0xFFECEEE9), panel = Color(0xFFFFFFFF), panel2 = Color(0xFFE7EBE4), line = Color(0xFFC6CDC2),
+            ink = Color(0xFF14161B), ink2 = Color(0xFF474D55), mute = Color(0xFF525860),
+            accent = Color(0xFF165A55), accentInk = Color(0xFFFFFFFF), accentSoft = Color(0x38C6F432),
+            good = Color(0xFF165A55),
         ),
     )
 
@@ -109,10 +109,10 @@ object Palettes {
             good = Color(0xFFC6F432),
         ),
         light = LightTokens.copy(
-            app = Color(0xFFEEF5F4), panel = Color(0xFFFFFFFF), panel2 = Color(0xFFE0EDEB), line = Color(0xFFCADDDA),
-            ink = Color(0xFF0B1C1B), ink2 = Color(0xFF3E5653), mute = Color(0xFF55706C),
-            accent = Color(0xFF1E6B66), accentInk = Color(0xFFFFFFFF), accentSoft = Color(0x261E6B66),
-            good = Color(0xFF1E6B66),
+            app = Color(0xFFEEF5F4), panel = Color(0xFFFFFFFF), panel2 = Color(0xFFDCEAE7), line = Color(0xFFCADDDA),
+            ink = Color(0xFF0B1C1B), ink2 = Color(0xFF3E5653), mute = Color(0xFF455E5A),
+            accent = Color(0xFF165A55), accentInk = Color(0xFFFFFFFF), accentSoft = Color(0x38C6F432),
+            good = Color(0xFF165A55),
         ),
     )
 
@@ -120,8 +120,8 @@ object Palettes {
     val Stone = Option(
         "stone", "Stone",
         dark = DarkTokens.copy(
-            app = Color(0xFF171614), panel = Color(0xFF201E1B), panel2 = Color(0xFF2A2723), line = Color(0xFF38342E),
-            ink = Color(0xFFEDEAE4), ink2 = Color(0xFFB3ADA3), mute = Color(0xFF948E84),
+            app = Color(0xFF171614), panel = Color(0xFF201E1B), panel2 = Color(0xFF2A2723), line = Color(0xFF443F38),
+            ink = Color(0xFFEDEAE4), ink2 = Color(0xFFB3ADA3), mute = Color(0xFFA39D92),
             accent = Color(0xFF5CC2B8), accentInk = Color(0xFF0E2422), accentSoft = Color(0x265CC2B8),
             good = Color(0xFF5CC2B8),
         ),
