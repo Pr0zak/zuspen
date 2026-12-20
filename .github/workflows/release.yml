@@ -1,0 +1,60 @@
+name: Release
+
+# Push a tag vX.Y.Z (matching VERSION) to build the signed APK and the Play
+# bundle and publish them as a GitHub Release. The release notes must exist in
+# release-notes/<version>.md: every release gets hand-written notes.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tag matches VERSION, notes present
+        run: |
+          v="$(tr -d '[:space:]' < VERSION)"
+          [ "${GITHUB_REF_NAME}" = "v${v}" ] || { echo "tag ${GITHUB_REF_NAME} != v${v}"; exit 1; }
+          [ -f "release-notes/${v}.md" ] || { echo "release-notes/${v}.md is missing"; exit 1; }
+          echo "VERSION=${v}" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Signing key from secrets
+        env:
+          KEYSTORE_B64: ${{ secrets.ZUSPEN_KEYSTORE_B64 }}
+          STORE_PASSWORD: ${{ secrets.ZUSPEN_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ZUSPEN_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ZUSPEN_KEY_PASSWORD }}
+        run: |
+          mkdir -p keystores
+          echo "$KEYSTORE_B64" | base64 -d > keystores/zuspen-release.keystore
+          printf 'storeFile=keystores/zuspen-release.keystore\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
+            "$STORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > keystores/signing.properties
+
+      - name: Build release APK and bundle
+        run: |
+          ./gradlew :app:assembleRelease :app:bundleRelease --no-daemon -q
+          cp app/build/outputs/apk/release/app-release.apk "zuspen-${VERSION}.apk"
+          cp app/build/outputs/bundle/release/app-release.aab "zuspen-${VERSION}.aab"
+
+      - name: Check signature
+        run: |
+          bt="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          "$bt/apksigner" verify --print-certs "zuspen-${VERSION}.apk" | grep -i 'SHA-256'
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" "zuspen-${VERSION}.apk" "zuspen-${VERSION}.aab" \
+            --title "Zuspen ${VERSION}" --notes-file "release-notes/${VERSION}.md"

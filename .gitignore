@@ -1,0 +1,17 @@
+# Signing key and its passwords (also kept as GitHub Actions secrets)
+keystores/
+*.jks
+*.keystore
+
+# Android / Gradle
+local.properties
+.gradle/
+build/
+*.apk
+*.aab
+.idea/
+*.iml
+
+# Secrets
+.env
+*.env
