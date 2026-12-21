@@ -4,6 +4,8 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -915,6 +917,7 @@ private fun PartPanel(kit: Kit, fork: Boolean, setup: Setup, active: Profile?, o
                             DialTile(Modifier.weight(1f), t.label, badge = pairBadge(setup, ap, outer, inner), onClick = { onDial(inner) }) {
                                 if (outer.max != null && inner.max != null) {
                                     ConcentricDial(setup.get(outer), outer.max!!, setup.get(inner), inner.max!!, outer.hue, Modifier.size(104.dp), innerHue = inner.hue, numbers = false,
+                                        outerHex = outer.a.tool != null, innerHex = inner.a.tool != null,
                                         outerProfile = ap?.get(outer), innerProfile = ap?.get(inner))
                                 }
                                 ValueLine(listOf(Triple(outer.a.short, setup.shown(outer), outer.ofMax()), Triple(inner.a.short, setup.shown(inner), inner.ofMax())),
@@ -923,7 +926,8 @@ private fun PartPanel(kit: Kit, fork: Boolean, setup: Setup, active: Profile?, o
                         }
                         "lever" -> DialTile(Modifier.weight(1f), t.label.ifBlank { part.lever?.label ?: "Lever" }, badge = null, onClick = null) {
                             part.lever?.let { l ->
-                                Spacer(Modifier.height(8.dp))
+                                val now = l.positions.indexOf(setup.lever(fork)).coerceAtLeast(0)
+                                if (l.angles.isNotEmpty()) LeverCap(l.angles[now], l.angles, Modifier.size(104.dp)) else Spacer(Modifier.height(8.dp))
                                 Lbl(l.label, Modifier.padding(bottom = 4.dp))
                                 LeverSwitch(l.positions, setup.lever(fork) ?: l.positions.first(), onLever)
                                 Spacer(Modifier.height(8.dp))
@@ -950,7 +954,10 @@ private fun PartPanel(kit: Kit, fork: Boolean, setup: Setup, active: Profile?, o
                             Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).border(1.dp, c.line, RoundedCornerShape(14.dp)).padding(12.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
-                            listOf("Outer ring = high speed", "Inner knob = low speed", "0 = turned fully clockwise", "Count clicks out ↺").forEach {
+                            val hex = part.adjusters.filter { it.tool != null }
+                            (if (hex.isEmpty()) listOf("Outer ring = high speed", "Inner knob = low speed")
+                            else listOf("Outer = high speed", "Inner = low speed") + hex.groupBy { it.tool }.map { (tool, l) -> "${l.joinToString(", ") { it.short }}: $tool" })
+                                .plus(listOf("0 = turned fully clockwise", "Count clicks out ↺")).forEach {
                                 Text(it, fontSize = 11.5.sp, color = c.ink2)
                             }
                         }
@@ -958,6 +965,7 @@ private fun PartPanel(kit: Kit, fork: Boolean, setup: Setup, active: Profile?, o
                 }
             }
         }
+        ManualLinks(part)
     }
 }
 
@@ -1053,6 +1061,32 @@ private fun BikeSheet(
         confirmButton = { Button(shape = AvxButtonShape, onClick = { confirmDelete = false; onDelete() }) { Text("Delete") } },
         dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } },
     )
+}
+
+/** The maker's manuals for a part, one per model year; each opens in the browser. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ManualLinks(part: Part) {
+    if (part.manuals.isEmpty()) return
+    val context = LocalContext.current
+    val uri = androidx.compose.ui.platform.LocalUriHandler.current
+    // "FOX manual  2025 ↗  2026 ↗": the shared words once, then a link per year.
+    part.manuals.groupBy { it.label.substringBeforeLast(' ') }.forEach { (title, list) ->
+        FlowRow(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(title, fontSize = 12.sp, color = Avx.c.ink2, modifier = Modifier.align(Alignment.CenterVertically).padding(end = 4.dp))
+            list.forEach { m ->
+                Box(
+                    Modifier.minimumInteractiveComponentSize().clip(RoundedCornerShape(8.dp))
+                        .clickable(role = Role.Button, onClickLabel = "Open in the browser") {
+                            // A phone without a browser has nothing to open it with.
+                            runCatching { uri.openUri(m.url) }.onFailure {
+                                android.widget.Toast.makeText(context, "No app on this phone opens web pages.", android.widget.Toast.LENGTH_SHORT).show()
+                            }
+                        }.semantics { contentDescription = m.label }.padding(6.dp),
+                ) { Text("${m.label.substringAfterLast(' ')} ↗", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Avx.c.accent) }
+            }
+        }
+    }
 }
 
 @Composable
@@ -1203,7 +1237,7 @@ private fun DialSheet(kit: Kit, adj: Adj, setup: Setup, active: Profile?, onSwit
     val inner = partner?.let { if (outer == adj) it else adj }
     if (outer != null && inner != null) {
         Spacer(Modifier.height(10.dp))
-        Segmented(listOf(outer.key to "${outer.a.short} · ${outer.a.part}", inner.key to "${inner.a.short} · ${inner.a.part}"), adj.key) { k -> kit.adj(k)?.let(onSwitch) }
+        Segmented(listOf(outer.key to "${outer.a.short} · ${outer.a.tool ?: outer.a.part}", inner.key to "${inner.a.short} · ${inner.a.tool ?: inner.a.part}"), adj.key) { k -> kit.adj(k)?.let(onSwitch) }
     }
     val max = adj.max
     if (max != null) {
@@ -1213,6 +1247,7 @@ private fun DialSheet(kit: Kit, adj: Adj, setup: Setup, active: Profile?, onSwit
                 ConcentricDial(
                     setup.get(outer), outer.max!!, setup.get(inner), inner.max!!, outer.hue, Modifier.wrapContentHeight(Alignment.Top, unbounded = true).size(300.dp),
                     outerProfile = active?.setup?.get(outer), innerProfile = active?.setup?.get(inner), innerHue = inner.hue,
+                    outerHex = outer.a.tool != null, innerHex = inner.a.tool != null,
                     focus = if (adj == outer) DialFocus.Outer else DialFocus.Inner, arrows = adj.a.outWord to adj.a.inWord,
                     labelColor = Avx.c.ink2,
                 ) { onChange(adj, it) }

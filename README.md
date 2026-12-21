@@ -18,7 +18,9 @@ jumps") names the dials to turn, the direction and the number of clicks. Each bi
   use. Each bike has its own fork, shock, fork travel, shock stroke, wheels and e-bike setting. The screen shows
   how far the dials are from the chosen profile.
 - **Dials.** Knobs with a published click count are drawn with their range, grouped by where they sit on the fork
-  (top or bottom of the leg). Clicks are counted out from fully closed (turned fully clockwise).
+  (top or bottom of the leg). Hex sockets and turning levers are drawn as such, with the key size. Clicks are
+  counted out from fully closed (turned fully clockwise).
+- **Manuals.** Each part links to the maker's own manual for its model years; links open in the browser.
 - **Starting values.** Fork pressure and rebound come from FOX's chart for the rider's weight: the standard column,
   or the E-Bike+ column for an e-bike where FOX prints one. Shock pressure starts at FOX's rule of rider weight in
   pounds as psi. Plush, Enduro and Park move air and compression from there; Park also slows rebound.

@@ -64,7 +64,11 @@ data class Sag(
     val how: String,
 )
 
-data class Lever(val label: String, val positions: List<String>)
+/** [angles]: where a lever that turns around a cap points for each position, degrees clockwise from 12 o'clock; empty for a switch. */
+data class Lever(val label: String, val positions: List<String>, val angles: List<Float> = emptyList())
+
+/** A page of the maker's own documentation. */
+data class Manual(val label: String, val url: String)
 
 data class Adjuster(
     /** The adjuster's role on its part: hsc, lsc, hsr, lsr, … Also its key in the saved setup. */
@@ -83,6 +87,8 @@ data class Adjuster(
     val start: Int?,
     val where: String,
     val what: String,
+    /** The key that turns it ("3 mm hex") when it is a socket and not a knob. */
+    val tool: String? = null,
 )
 
 /** One tile on the phone screen: "air", "pair" (of = one knob of the pair), "dials" (of = single knobs) or "legend". */
@@ -127,6 +133,7 @@ data class Part(
     val sizes: List<Double>,
     /** A short note shown with the part, e.g. how its starting values were chosen. */
     val note: String? = null,
+    val manuals: List<Manual> = emptyList(),
 ) {
     /** This part at [mm] of fork travel or shock stroke; null keeps the catalog's. */
     fun sized(mm: Double?): Part {
@@ -160,6 +167,7 @@ data class Part(
                         partner = j.optString("partner").ifBlank { null },
                         start = if (j.has("start") && !j.isNull("start")) j.getInt("start") else null,
                         where = j.optString("where"), what = j.optString("what"),
+                        tool = j.optString("tool").ifBlank { null },
                     )
                 }
             }
@@ -210,7 +218,10 @@ data class Part(
                 airLabel = o.optString("air_label", "Air"),
                 airWhere = o.optString("air_where").ifBlank { "Air valve" },
                 lever = o.optJSONObject("lever")?.let { l ->
-                    Lever(l.getString("label"), l.getJSONArray("positions").let { a -> (0 until a.length()).map { a.getString(it) } })
+                    val positions = l.getJSONArray("positions").let { a -> (0 until a.length()).map { a.getString(it) } }
+                    val angles = l.optJSONArray("angles")?.let { a -> (0 until a.length()).map { a.getDouble(it).toFloat() } } ?: emptyList()
+                    require(angles.isEmpty() || angles.size == positions.size) { "${o.optString("id")}: lever angles do not match its positions" }
+                    Lever(l.getString("label"), positions, angles)
                 },
                 adjusters = adj,
                 chart = chart,
@@ -222,6 +233,9 @@ data class Part(
                 sizes = o.optJSONArray("sizes")?.let { a -> (0 until a.length()).map { a.getDouble(it) } }
                     ?: listOf(s.getDouble("stroke_mm")),
                 note = o.optString("note").ifBlank { null },
+                manuals = o.optJSONArray("manuals")?.let { a ->
+                    (0 until a.length()).map { i -> a.getJSONObject(i).let { Manual(it.getString("label"), it.getString("url")) } }
+                } ?: emptyList(),
             )
         }
     }

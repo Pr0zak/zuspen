@@ -81,6 +81,7 @@ private val NumIdle = Color(0xFF8A909A)
 /** Gap between the outer ring and the inner knob (hardware, both themes). */
 private val RingGap = Color(0xFF121418)
 private val CapBlack = Color(0xFF2A2D33)
+private val LeverEdge = Color(0xFF7D8590)
 
 /** Theme colours the dial needs, read in composition and passed to the draw code. */
 private class DialTheme(val base: Color, val line: Color, val tick: Color, val ink: Color)
@@ -113,6 +114,16 @@ private fun DrawScope.knob(
         val w = notchW.coerceAtLeast(2f)
         drawRoundRect(Color.White, Offset(center.x - w / 2, center.y - to), Size(w, to - from), CornerRadius(w / 2), alpha = alpha)
     }
+}
+
+/** A hex socket of corner radius [r], turned to [deg]; [hue] tints its edge. */
+private fun DrawScope.hexSocket(c: Offset, r: Float, deg: Float, hue: DialHue, alpha: Float) {
+    val path = Path().apply {
+        for (i in 0 until 6) polar(c, r, deg + i * 60f).let { if (i == 0) moveTo(it.x, it.y) else lineTo(it.x, it.y) }
+        close()
+    }
+    drawPath(path, RingGap, alpha = alpha)
+    drawPath(path, hue.accent, alpha = alpha * 0.8f, style = Stroke((r * 0.08f).coerceAtLeast(1.5f)))
 }
 
 private fun DrawScope.centeredText(tm: TextMeasurer, text: String, at: Offset, style: TextStyle, align: Int = 0) {
@@ -316,7 +327,7 @@ fun AdjusterDial(
     }
 }
 
-/** FOX GRIP X2 concentric pair: outer ring = high speed, inner knob = low speed. */
+/** A concentric pair: outer = high speed, inner = low speed; each a knob or a hex socket. */
 @Composable
 fun ConcentricDial(
     outer: Int,
@@ -329,6 +340,9 @@ fun ConcentricDial(
     innerProfile: Int? = null,
     innerHue: DialHue = hue,
     focus: DialFocus? = null,
+    /** Turned with a hex key: drawn as a socket. */
+    outerHex: Boolean = false,
+    innerHex: Boolean = false,
     numbers: Boolean = true,
     arrows: Pair<String, String>? = null,
     /** Scale numbers and turn arrows; defaults suit the dark theme. */
@@ -353,7 +367,8 @@ fun ConcentricDial(
         val c = Offset(size.width / 2f, size.height / 2f)
         val bigR = s * 0.30f
         val smallR = s * 0.16f
-        val hole = smallR + s * 0.01f
+        // A hex recess reaches further out at its corners than the round gap does.
+        val hole = if (outerHex) smallR * 1.17f else smallR + s * 0.01f
         val len = s * 0.03f
         val dimO = if (focus == DialFocus.Inner) 0.45f else 1f
         val dimI = if (focus == DialFocus.Outer) 0.45f else 1f
@@ -368,14 +383,34 @@ fun ConcentricDial(
         knob(c, bigR, dialAngle(outer, outerMax), hue, hole + len * 1.7f + s * 0.015f, bigR - s * 0.012f, dimO,
             notchW = s * 0.026f, fillAlpha = if (focus == DialFocus.Inner) 0.75f else 1f)
         innerScale(c, hole + s * 0.006f, len, innerMax, inner, innerProfile, dimI)
-        drawCircle(RingGap, hole, c)
-        knob(c, smallR, dialAngle(inner, innerMax), innerHue, smallR * 0.28f, smallR * 0.9f, dimI)
+        if (outerHex) hexSocket(c, hole, dialAngle(outer, outerMax), hue, dimO) else drawCircle(RingGap, hole, c)
+        knob(c, smallR, dialAngle(inner, innerMax), innerHue, if (innerHex) smallR * 0.62f else smallR * 0.28f, smallR * 0.9f, dimI)
+        if (innerHex) hexSocket(c, smallR * 0.52f, dialAngle(inner, innerMax), innerHue, dimI)
         // The part being edited glows: the outer ring's rim, or a ring round the inner knob.
         if (editing) {
             if (focus == DialFocus.Inner) focusGlow(c, smallR + s * 0.012f, innerHue.accent, pulse, flash, s * 0.012f)
             else focusGlow(c, bigR + s * 0.004f, hue.accent, pulse, flash, s * 0.012f)
         }
         if (arrows != null) turnArrows(tm, c, s * 0.5f + d * 0.03f, arrows.first, arrows.second, labelColor)
+    }
+}
+
+/** A lever that turns around a cap, pointing at [angle] (degrees clockwise from 12 o'clock); [angles] are its positions. */
+@Composable
+fun LeverCap(angle: Float, angles: List<Float>, modifier: Modifier = Modifier) {
+    val t = dialTheme()
+    val turned by androidx.compose.animation.core.animateFloatAsState(angle, tween(220), label = "lever")
+    Canvas(modifier) {
+        val c = Offset(size.width / 2f, size.height / 2f)
+        val r = size.minDimension * 0.27f
+        baseDisc(t, c, r * 1.12f)
+        for (a in angles) drawLine(t.tick, polar(c, r * 1.66f, a), polar(c, r * 1.8f, a), strokeWidth = r * 0.07f, cap = StrokeCap.Round)
+        drawCircle(CapBlack, r, c)
+        // The arm: a lighter edge, so it shows on the dark panel as well as the light one.
+        drawLine(LeverEdge, c, polar(c, r * 1.36f, turned), strokeWidth = r * 0.62f, cap = StrokeCap.Round)
+        drawLine(CapBlack, c, polar(c, r * 1.36f, turned), strokeWidth = r * 0.5f, cap = StrokeCap.Round)
+        drawLine(Color.White, polar(c, r * 0.55f, turned), polar(c, r * 1.4f, turned), strokeWidth = r * 0.12f, cap = StrokeCap.Round)
+        drawCircle(RingGap, r * 0.2f, c)
     }
 }
 

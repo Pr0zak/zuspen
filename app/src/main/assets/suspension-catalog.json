@@ -1,6 +1,6 @@
 {
  "version": 2,
- "note": "Forks and shocks Zuspen knows. Click counts are clicks out from fully closed (clockwise). Sources are in docs/PARTS.md. Per part: air_where (the valve), default (dials for a new setup), layout (tiles on the phone screen; optional), tips (extra advice for Diagnose; optional), sizes (fork travel or shock stroke in mm it comes in; the first is the default). Per adjuster: name (as it is called in advice), max (null when not published). Fork chart rows: psi is FOX's standard column, psi_ebike its E-Bike+ column where it prints one. Per shock: psi_rule weight (FOX's start: weight in lb as psi) and rebound_by_psi (FOX's starting rebound by air pressure, lo inclusive). A lever can be on a fork or a shock.",
+ "note": "Forks and shocks Zuspen knows. Click counts are clicks out from fully closed (clockwise). Sources are in docs/PARTS.md. Per part: air_where (the valve), default (dials for a new setup), layout (tiles on the phone screen; optional), tips (extra advice for Diagnose; optional), sizes (fork travel or shock stroke in mm it comes in; the first is the default). Per adjuster: name (as it is called in advice), max (null when not published). Fork chart rows: psi is FOX's standard column, psi_ebike its E-Bike+ column where it prints one. Per shock: psi_rule weight (FOX's start: weight in lb as psi) and rebound_by_psi (FOX's starting rebound by air pressure, lo inclusive). A lever can be on a fork or a shock. Per adjuster, tool: the key that turns it, when it is a hex socket and not a knob. Per lever, angles: where the lever points for each position, in degrees clockwise from 12 o'clock, when it turns around a cap. Per part, manuals: the maker's own pages.",
  "forks": [
   {
    "id": "fox36-factory-gripx2",
@@ -218,6 +218,20 @@
     160,
     150,
     140
+   ],
+   "manuals": [
+    {
+     "label": "FOX manual 2025",
+     "url": "https://tech.ridefox.com/bike/owners-manuals/2979/fork--2025-36mm-or-38mm"
+    },
+    {
+     "label": "FOX manual 2026",
+     "url": "https://tech.ridefox.com/bike/owners-manuals/3089/fork--2026-36mm"
+    },
+    {
+     "label": "FOX manual 2027",
+     "url": "https://tech.ridefox.com/bike/owners-manuals/3164/fork--2027-36mm"
+    }
    ]
   },
   {
@@ -243,6 +257,11 @@
      "OPEN",
      "MEDIUM",
      "FIRM"
+    ],
+    "angles": [
+     40,
+     90,
+     140
     ]
    },
    "layout": [
@@ -383,6 +402,20 @@
     160,
     150,
     140
+   ],
+   "manuals": [
+    {
+     "label": "FOX manual 2025",
+     "url": "https://tech.ridefox.com/bike/owners-manuals/2979/fork--2025-36mm-or-38mm"
+    },
+    {
+     "label": "FOX manual 2026",
+     "url": "https://tech.ridefox.com/bike/owners-manuals/3089/fork--2026-36mm"
+    },
+    {
+     "label": "FOX manual 2027",
+     "url": "https://tech.ridefox.com/bike/owners-manuals/3164/fork--2027-36mm"
+    }
    ]
   },
   {
@@ -403,10 +436,14 @@
     "how": "Slide the O-ring down to the seal. Get on in riding position, standing with weight on the pedals, then step off gently without compressing it. Measure seal to O-ring."
    },
    "lever": {
-    "label": "Compression dial",
+    "label": "Compression lever",
     "positions": [
-     "OPEN",
+     "SOFT",
      "FIRM"
+    ],
+    "angles": [
+     145,
+     215
     ]
    },
    "layout": [
@@ -533,6 +570,20 @@
    "sizes": [
     160,
     150
+   ],
+   "manuals": [
+    {
+     "label": "FOX manual 2025",
+     "url": "https://tech.ridefox.com/bike/owners-manuals/2971/fork--2025-awl-or-awl-sport-and-awl-hd-or-awl-hd-sport"
+    },
+    {
+     "label": "FOX manual 2026",
+     "url": "https://tech.ridefox.com/bike/owners-manuals/3101/fork--2026-awl-or-awl-sport-and-awl-hd-or-awl-hd-sport"
+    },
+    {
+     "label": "FOX manual 2027",
+     "url": "https://tech.ridefox.com/bike/owners-manuals/3168/fork--2027-awl-or-awl-sport-and-awl-hd-or-awl-hd-sport"
+    }
    ]
   },
   {
@@ -747,6 +798,16 @@
     170,
     160,
     180
+   ],
+   "manuals": [
+    {
+     "label": "FOX manual 2025",
+     "url": "https://tech.ridefox.com/bike/owners-manuals/2979/fork--2025-36mm-or-38mm"
+    },
+    {
+     "label": "FOX manual 2026",
+     "url": "https://tech.ridefox.com/bike/owners-manuals/3103/fork--2026-38mm"
+    }
    ]
   },
   {
@@ -948,6 +1009,12 @@
     170,
     160,
     180
+   ],
+   "manuals": [
+    {
+     "label": "FOX manual 2027",
+     "url": "https://tech.ridefox.com/bike/owners-manuals/3166/fork--2027-38mm"
+    }
    ]
   }
  ],
@@ -1021,7 +1088,7 @@
      "hue": "red",
      "out": "faster",
      "in": "slower",
-     "where": "Red knob on the shock eyelet",
+     "where": "Red knob on the shock body, beside the reservoir",
      "what": "Rebound: how fast the rear wheel comes back to the ground."
     }
    ],
@@ -1088,6 +1155,20 @@
      "lo": 280,
      "hi": 351,
      "lsr": 1
+    }
+   ],
+   "manuals": [
+    {
+     "label": "FOX manual 2025",
+     "url": "https://tech.ridefox.com/bike/owners-manuals/2983/shock--2025-float-sl-and-float-x"
+    },
+    {
+     "label": "FOX manual 2026",
+     "url": "https://tech.ridefox.com/bike/owners-manuals/3098/shock--2026-float-sl-and-float-x"
+    },
+    {
+     "label": "FOX manual 2027",
+     "url": "https://tech.ridefox.com/bike/owners-manuals/3173/shock--2027-float-sl-and-float-x"
     }
    ]
   },
@@ -1124,7 +1205,7 @@
      "hue": "red",
      "out": "faster",
      "in": "slower",
-     "where": "Red knob on the shock body",
+     "where": "Red knob on the shock body, beside the reservoir",
      "what": "Rebound: how fast the rear wheel comes back to the ground."
     }
    ],
@@ -1191,6 +1272,20 @@
     65,
     70,
     75
+   ],
+   "manuals": [
+    {
+     "label": "FOX manual 2025",
+     "url": "https://tech.ridefox.com/bike/owners-manuals/2983/shock--2025-float-sl-and-float-x"
+    },
+    {
+     "label": "FOX manual 2026",
+     "url": "https://tech.ridefox.com/bike/owners-manuals/3098/shock--2026-float-sl-and-float-x"
+    },
+    {
+     "label": "FOX manual 2027",
+     "url": "https://tech.ridefox.com/bike/owners-manuals/3173/shock--2027-float-sl-and-float-x"
+    }
    ]
   },
   {
@@ -1293,6 +1388,20 @@
     65,
     70,
     75
+   ],
+   "manuals": [
+    {
+     "label": "FOX manual 2025",
+     "url": "https://tech.ridefox.com/bike/owners-manuals/2982/shock--2025-float"
+    },
+    {
+     "label": "FOX manual 2026",
+     "url": "https://tech.ridefox.com/bike/owners-manuals/3099/shock--2026-float"
+    },
+    {
+     "label": "FOX manual 2027",
+     "url": "https://tech.ridefox.com/bike/owners-manuals/3172/shock--2027-float"
+    }
    ]
   },
   {
@@ -1400,7 +1509,8 @@
      "in": "firmer",
      "partner": "lsc",
      "where": "Compression adjusters on the shock's reservoir",
-     "what": "High-speed compression: square-edge hits and landings."
+     "what": "High-speed compression: square-edge hits and landings.",
+     "tool": "6 mm hex"
     },
     {
      "id": "lsc",
@@ -1413,7 +1523,8 @@
      "in": "firmer",
      "partner": "hsc",
      "where": "Compression adjusters on the shock's reservoir",
-     "what": "Low-speed compression: pedal support and squat under power."
+     "what": "Low-speed compression: pedal support and squat under power.",
+     "tool": "3 mm hex"
     },
     {
      "id": "hsr",
@@ -1425,7 +1536,7 @@
      "out": "faster",
      "in": "slower",
      "partner": "lsr",
-     "where": "Rebound adjusters on the shock",
+     "where": "Rebound adjusters beside the shock eyelet",
      "what": "High-speed rebound: recovery from deep hits."
     },
     {
@@ -1438,8 +1549,9 @@
      "out": "faster",
      "in": "slower",
      "partner": "hsr",
-     "where": "Rebound adjusters on the shock",
-     "what": "Low-speed rebound: how fast the rear wheel comes back to the ground."
+     "where": "Rebound adjusters beside the shock eyelet",
+     "what": "Low-speed rebound: how fast the rear wheel comes back to the ground.",
+     "tool": "3 mm hex"
     }
    ],
    "rebound_by_psi": [
@@ -1536,6 +1648,16 @@
     65,
     70,
     75
+   ],
+   "manuals": [
+    {
+     "label": "FOX manual 2026",
+     "url": "https://tech.ridefox.com/bike/owners-manuals/3023/shock--2026-float-x2"
+    },
+    {
+     "label": "FOX manual 2027",
+     "url": "https://tech.ridefox.com/bike/owners-manuals/3183/shock--2027-float-x2"
+    }
    ]
   }
  ]

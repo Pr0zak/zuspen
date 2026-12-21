@@ -41,12 +41,24 @@ uses the same table as the Float X Performance.
 |---|---|
 | 36 / 38 GRIP X2 (Factory) | High-speed compression 8 clicks; low-speed compression 18 (16 on earlier 36s); high-speed rebound 8; low-speed rebound 16. Start: HSC 5, LSC 10 out |
 | 36 GRIP (Performance) | 3-position lever (Open, Medium, Firm) with fine steps between; rebound |
-| AWL HD Sport, RAIL 2.0 | Compression dial from Soft to Firm; rebound |
+| AWL HD Sport, RAIL 2.0 | Compression lever that turns from Soft to Firm (the manual's text calls Soft "Open"); rebound |
 | FLOAT X Factory | 2-position lever (Open, Firm); low-speed compression; rebound |
 | FLOAT X Performance | 2-position lever; rebound 16 clicks |
 | FLOAT Performance | 2-position lever; rebound 12 clicks |
 | FLOAT Rhythm | Rebound only; FOX publishes no manual, so no click count or starting point |
 | FLOAT X2 (2026 on) | HSC 8, LSC 16, HSR 8, LSR 16, optional lever; starting clicks for all four by air pressure |
+
+Shapes, from the drawings in the 2026 manuals (checked 2026-12-21): the Float X2 compression adjusters are hex
+sockets (HSC 6 mm, LSC 3 mm) and so is its LSR (3 mm), while its HSR is a knob; the GRIP and RAIL levers turn around
+the top cap, clockwise for firmer; the Float X rebound knob is on the shock body beside the reservoir. The manual
+shows the Float X in color (blue compression, red rebound). The fork and Float X2 drawings are gray, so the
+colors in the app for those are not confirmed by FOX's manuals.
+
+Not settled: FOX's current [Float X page](https://ridefox.com/products/my27-fox-floatx-neo) lists 11 LSC and 16 LSR
+clicks; the catalog has 10 and 14 for the Float X Factory.
+
+Each part's `manuals` are FOX's own pages. FOX's site answers 200 for any manual address, so check a new link by its
+page title, not by the status code. The Float Rhythm has no manual.
 
 FOX disagrees with itself in two places: GRIP rebound is listed as 10 clicks but its starting table goes to 13, and
 RAIL rebound is listed as 9 clicks but its tables go to 13.

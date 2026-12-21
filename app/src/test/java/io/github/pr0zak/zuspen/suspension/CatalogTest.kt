@@ -56,4 +56,26 @@ class CatalogTest {
         val bad = text.replace("\"id\": \"fox36-performance-grip\"", "\"id\": \"fox36-factory-gripx2\"")
         assertThrows(IllegalArgumentException::class.java) { Catalog.parse(bad) }
     }
+
+    @Test
+    fun manuals_are_fox_pages_and_only_the_rhythm_has_none() {
+        val parts = cat.forks + cat.shocks
+        assertEquals(listOf("fox-float-rhythm"), parts.filter { it.manuals.isEmpty() }.map { it.id })
+        for (m in parts.flatMap { it.manuals }) assertTrue(m.url, m.url.startsWith("https://tech.ridefox.com/bike/owners-manuals/"))
+    }
+
+    @Test
+    fun hex_sockets_and_turning_levers() {
+        val x2 = cat.shock("fox-floatx2-2026")!!
+        assertEquals(listOf("6 mm hex", "3 mm hex", null, "3 mm hex"), listOf("hsc", "lsc", "hsr", "lsr").map { x2.adjuster(it)!!.tool })
+        assertEquals(3, cat.fork("fox36-performance-grip")!!.lever!!.angles.size)
+        assertTrue(cat.defaultShock.lever!!.angles.isEmpty())
+    }
+
+    @Test
+    fun a_rail_lever_saved_as_open_loads_as_soft() {
+        val k = cat.kit("fox-awlhd-rail")
+        fun lever(v: String) = parseSetup(org.json.JSONObject("""{"fork":{"psi":90,"lever":"$v"}}"""), k).forkLever
+        assertEquals(listOf("SOFT", "FIRM"), listOf(lever("OPEN"), lever("FIRM")))
+    }
 }
