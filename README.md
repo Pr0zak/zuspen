@@ -1,11 +1,58 @@
 # Zuspen
 
-Mountain bike suspension setup for Android. Pick your fork and rear shock, enter rider weight and riding style, and
-get starting air pressure, sag, and rebound and compression clicks. A symptom list ("rear kicks up on jumps") says
-which dial to turn and by how many clicks. Setups are kept per bike as profiles. Ask AI (optional, with your own
-Anthropic API key) suggests dial changes from a description of how the bike should feel.
+Mountain bike suspension setup for Android. From the fork, rear shock, rider weight and riding style it gives
+starting air pressure and rebound and compression clicks, with the sag to aim for. A symptom list ("Rear kicks up on
+jumps") names the dials to turn, the direction and the number of clicks. Each bike keeps its own setups as profiles.
 
-Status: first build. The part catalog still covers one bike; making it general is the next step (see `docs/PLAN.md`).
+<p align="center">
+  <img src="docs/images/anim-profiles.gif" width="240" alt="Switching between two setup profiles; the dials change to match">
+  &nbsp;
+  <img src="docs/images/anim-dial.gif" width="240" alt="Turning the fork's low-speed compression knob one click at a time, then back to the profile's value">
+  &nbsp;
+  <img src="docs/images/anim-theme.gif" width="240" alt="Main screen in the dark and light themes">
+</p>
+
+## What it does
+
+- **Bikes and profiles.** One row of buttons switches bikes; another switches the profiles saved for the bike in
+  use. Each bike has its own fork, shock, fork travel, shock stroke, wheels and e-bike setting. The screen shows
+  how far the dials are from the chosen profile.
+- **Dials.** Knobs with a published click count are drawn with their range, grouped by where they sit on the fork
+  (top or bottom of the leg). Clicks are counted out from fully closed (turned fully clockwise).
+- **Starting values.** Fork pressure and rebound come from FOX's chart for the rider's weight: the standard column,
+  or the E-Bike+ column for an e-bike where FOX prints one. Shock pressure starts at FOX's rule of rider weight in
+  pounds as psi. Plush, Enduro and Park move air and compression from there; Park also slows rebound.
+- **Sag.** A measured sag in mm is shown as a percentage of travel against the target, with a pressure to try
+  next: half of the full change, since an air spring firms up as it compresses.
+- **Symptoms.** Each symptom names the dials to turn, the direction and the number of clicks, with Undo.
+- **Ask AI (optional).** A description of how the bike should feel gets suggested air and dial changes, from
+  Claude, ChatGPT or Gemini with the rider's own API key, or from Gemini Nano on phones that have it (no key, no
+  internet). Suggestions are kept inside each dial's range (0–99 clicks where the maker publishes no count).
+- **Theme and units.** Light, dark, or as the phone is set; rider weight in pounds or kilograms.
+
+## Screens
+
+| | Dark | Light |
+|---|---|---|
+| Bike, profiles and fork dials | <img src="docs/images/dark-main.png" width="220" alt="Main screen, dark"> | <img src="docs/images/light-main.png" width="220" alt="Main screen, light"> |
+| Fork compression dial | <img src="docs/images/dark-dial.png" width="220" alt="Fork compression dial, dark"> | <img src="docs/images/light-dial.png" width="220" alt="Fork compression dial, light"> |
+| Fork, shock and travel | <img src="docs/images/dark-bike.png" width="220" alt="Bike sheet, dark"> | <img src="docs/images/light-bike.png" width="220" alt="Bike sheet, light"> |
+| Symptoms | <img src="docs/images/dark-diagnose.png" width="220" alt="Symptom list, dark"> | <img src="docs/images/light-diagnose.png" width="220" alt="Symptom list, light"> |
+| Settings | <img src="docs/images/dark-settings.png" width="220" alt="Settings, dark"> | <img src="docs/images/light-settings.png" width="220" alt="Settings, light"> |
+
+## Parts
+
+The catalog (`app/src/main/assets/suspension-catalog.json`) has FOX forks (36 GRIP X2 and GRIP, 38 GRIP X2 2024–2026
+and 2027, AWL HD) and shocks (Float X Factory and Performance, Float Performance, Float Rhythm, Float X2). Where
+each number comes from is in [`docs/PARTS.md`](docs/PARTS.md). A starting click the maker does not publish is shown
+as "—", not guessed. Other makers, such as RockShox, are not in the catalog yet.
+
+## Privacy
+
+Setups, profiles and sag readings are kept on the phone; Android backup is off. API keys are stored encrypted with
+the Android Keystore. Ask AI sends the question to the chosen AI with the setup: fork and shock models, travel and
+stroke, dials and levers, sag readings with their dates, rider weight, riding style, wheels, the e-bike setting and
+the active profile's name. Gemini Nano answers on the phone. The app has no account and no analytics.
 
 ## Build
 
@@ -15,5 +62,7 @@ Status: first build. The part catalog still covers one bike; making it general i
 
 Release builds are signed with the key in `keystores/` (not in git). A tag `vX.Y.Z` matching `VERSION` builds the
 signed APK and Play bundle in GitHub Actions; the notes come from `release-notes/X.Y.Z.md`.
+
+Plan and decisions: [`docs/PLAN.md`](docs/PLAN.md).
 
 Fonts: Saira Semi Condensed and JetBrains Mono, under the SIL Open Font License (`third_party/fonts/`).
