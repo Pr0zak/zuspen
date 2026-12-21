@@ -38,6 +38,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.PedalBike
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material.icons.filled.Visibility
@@ -190,35 +191,6 @@ private fun turnWords(kit: Kit, k: String, from: Int, to: Int): String {
     return if (d < 0) "$n $w clockwise (${a.a.inWord})" else "$n $w counter-clockwise (${a.a.outWord})"
 }
 
-/** Which provider Ask AI uses on this phone and whether it is ready; never the key itself. */
-private data class AiKeyStatus(
-    val provider: AiProvider, val enabled: Boolean, val hint: String, val used: Int, val limit: Int,
-    val nano: io.github.pr0zak.zuspen.ai.Nano.State,
-    /** Counts saves, so a re-saved key with the same ending still closes the key field. */
-    val saves: Int = 0,
-)
-
-private typealias AiProvider = io.github.pr0zak.zuspen.ai.AskAi.Provider
-
-private fun io.github.pr0zak.zuspen.ai.AskAi.Status.toKeyStatus() =
-    AiKeyStatus(provider, enabled, hint.orEmpty(), usedToday, dailyLimit, nano)
-
-private suspend fun fetchAiStatus(context: android.content.Context): AiKeyStatus =
-    io.github.pr0zak.zuspen.ai.AskAi.status(context).toKeyStatus()
-
-/** Save [key] for [p] (checked with the provider first) or, with null, remove it. */
-private suspend fun saveAiKey(context: android.content.Context, p: AiProvider, key: String?): Pair<AiKeyStatus?, String?> = try {
-    io.github.pr0zak.zuspen.ai.AskAi.saveKey(context, p, key).toKeyStatus() to null
-} catch (e: io.github.pr0zak.zuspen.ai.AskAi.Failure) {
-    null to e.message
-} catch (e: kotlinx.coroutines.CancellationException) {
-    throw e
-} catch (e: Exception) {
-    // Not shown as is: an unexpected error's text could hold the key.
-    AppLog.w("Zuspen", "Ask AI failed: ${e.javaClass.simpleName}")
-    null to "Something went wrong (${e.javaClass.simpleName})."
-}
-
 /** Ask the chosen provider from this phone; returns the answer or an error message. */
 private suspend fun askAi(context: android.content.Context, feel: String, setup: JSONObject): Pair<AiAnswer?, String?> = try {
     val a = io.github.pr0zak.zuspen.ai.AskAi.ask(context, feel, setup)
@@ -261,7 +233,7 @@ private sealed interface SheetKind {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SuspensionScreen(onBack: (() -> Unit)? = null) {
+fun SuspensionScreen(onBack: (() -> Unit)? = null, onSettings: () -> Unit = {}, settingsOpen: Boolean = false) {
     val context = LocalContext.current
     val prefs = remember { Prefs(context) }
     val scope = rememberCoroutineScope()
@@ -291,10 +263,8 @@ fun SuspensionScreen(onBack: (() -> Unit)? = null) {
     var aiAnswer by remember { mutableStateOf<AiAnswer?>(null) }
     var aiError by remember { mutableStateOf<String?>(null) }
     var aiKey by remember { mutableStateOf<AiKeyStatus?>(null) }
-    var keyBusy by remember { mutableStateOf(false) }
-    var keyError by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(sheet == SheetKind.Ask) {
-        if (sheet == SheetKind.Ask) aiKey = fetchAiStatus(context)
+    LaunchedEffect(sheet == SheetKind.Ask, settingsOpen) {
+        if (!settingsOpen) aiKey = fetchAiStatus(context)
     }
 
     val active = profiles.firstOrNull { it.name == activeName }
@@ -508,7 +478,7 @@ fun SuspensionScreen(onBack: (() -> Unit)? = null) {
     Scaffold(
         topBar = {
             Bar("Zuspen", "Clicks counted out from closed", onBack) {
-                ThemeMenu()
+                IconButton(onClick = onSettings) { Icon(Icons.Filled.Settings, "Settings", tint = Avx.c.ink2) }
             }
         },
         snackbarHost = { SnackbarHost(snackbar) },
@@ -602,18 +572,25 @@ fun SuspensionScreen(onBack: (() -> Unit)? = null) {
             }
 
             // Ask AI
-            Panel(Modifier.clickable(onClickLabel = "Ask AI") { sheet = SheetKind.Ask }) {
+            Panel(Modifier.clickable(onClickLabel = "Ask AI") { if (aiKey?.enabled == false && aiAnswer == null) onSettings() else sheet = SheetKind.Ask }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Filled.AutoAwesome, null, tint = c.accent, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
                         Text("Ask AI", style = AvxType.num(19, FontWeight.Bold), color = c.ink)
+                        val off = aiKey?.enabled == false
                         Text(
-                            aiAnswer?.summary ?: "Describe how the bike should feel; get suggested dial changes.",
+                            when {
+                                aiAnswer != null -> aiAnswer!!.summary
+                                off -> aiOffText(aiKey!!)
+                                else -> "Describe how the bike should feel; get suggested dial changes."
+                            },
                             fontSize = 12.sp, color = c.ink2, maxLines = 2, overflow = TextOverflow.Ellipsis,
                         )
-                        Text(if (aiAnswer != null) "See suggestions →" else "Ask →", fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
-                            color = c.accent, modifier = Modifier.padding(top = 6.dp))
+                        Text(
+                            when { aiAnswer != null -> "See suggestions →"; off -> "Set up in Settings →"; else -> "Ask →" },
+                            fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = c.accent, modifier = Modifier.padding(top = 6.dp),
+                        )
                     }
                 }
             }
@@ -671,32 +648,8 @@ fun SuspensionScreen(onBack: (() -> Unit)? = null) {
                     SheetKind.Ask -> AskSheet(
                         kit, setup, aiFeel, aiBusy, aiAnswer, aiError,
                         enabled = true,
-                        keyStatus = aiKey, keyBusy = keyBusy, keyError = keyError,
-                        onProvider = { p ->
-                            io.github.pr0zak.zuspen.ai.AskAi.choose(context, p)
-                            keyError = null
-                            scope.launch { aiKey = fetchAiStatus(context).copy(saves = aiKey?.saves ?: 0) }
-                        },
-                        onNanoDownload = {
-                            keyBusy = true; keyError = null
-                            scope.launch {
-                                try {
-                                    if (!io.github.pr0zak.zuspen.ai.Nano.download()) keyError = "The Gemini Nano download did not finish."
-                                    aiKey = fetchAiStatus(context).copy(saves = aiKey?.saves ?: 0)
-                                } finally {
-                                    keyBusy = false
-                                }
-                            }
-                        },
-                        onRefresh = { scope.launch { aiKey = fetchAiStatus(context).copy(saves = aiKey?.saves ?: 0) } },
-                        onKey = { p, key ->
-                            keyBusy = true; keyError = null
-                            scope.launch {
-                                val (st, err) = try { saveAiKey(context, p, key) } finally { keyBusy = false }
-                                if (st != null) aiKey = st.copy(saves = (aiKey?.saves ?: 0) + 1)
-                                keyError = err; keyBusy = false
-                            }
-                        },
+                        keyStatus = aiKey,
+                        onSettings = { sheet = null; onSettings() },
                         onFeel = { aiFeel = it },
                         onAsk = {
                             aiBusy = true; aiError = null; aiAnswer = null
@@ -774,7 +727,7 @@ fun SuspensionScreen(onBack: (() -> Unit)? = null) {
 
 /** A row of chips that scrolls sideways when they do not fit. */
 @Composable
-private fun SwitchRow(content: @Composable () -> Unit) {
+internal fun SwitchRow(content: @Composable () -> Unit) {
     Row(
         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -784,7 +737,7 @@ private fun SwitchRow(content: @Composable () -> Unit) {
 
 /** A bike or profile to switch to ([on] true or false), or an action button ([on] null). */
 @Composable
-private fun SwitchChip(label: String, on: Boolean?, icon: ImageVector?, onClick: () -> Unit) {
+internal fun SwitchChip(label: String, on: Boolean?, icon: ImageVector?, onClick: () -> Unit) {
     val c = Avx.c
     val picked = on == true
     Row(
@@ -1576,16 +1529,15 @@ private fun SagSheet(
 @Composable
 private fun AskSheet(
     kit: Kit, setup: Setup, feel: String, busy: Boolean, answer: AiAnswer?, error: String?, enabled: Boolean,
-    keyStatus: AiKeyStatus?, keyBusy: Boolean, keyError: String?, onKey: (AiProvider, String?) -> Unit,
-    onProvider: (AiProvider) -> Unit, onNanoDownload: () -> Unit, onRefresh: () -> Unit,
+    keyStatus: AiKeyStatus?, onSettings: () -> Unit,
     onFeel: (String) -> Unit, onAsk: () -> Unit, onApply: (List<AiChange>) -> Unit, onClear: () -> Unit,
 ) {
     val c = Avx.c
     Column(Modifier.verticalScroll(rememberScrollState())) {
         SheetTitle("Ask AI")
-        // Not set up yet: which AI, and its key, come first.
-        if (enabled && keyStatus != null && !keyStatus.enabled) {
-            AiKeySection(keyStatus, keyBusy, keyError, onKey, onProvider, onNanoDownload, onRefresh)
+        // Not set up: say so, with the way to Settings.
+        if (keyStatus != null && !keyStatus.enabled) {
+            AiOffNote(keyStatus, onSettings)
             Spacer(Modifier.height(12.dp))
         }
         Text("How the bike should feel. Dials, sag readings and weight go with the question.", fontSize = 12.5.sp, color = c.ink2)
@@ -1612,7 +1564,6 @@ private fun AskSheet(
                 Text("Thinking…")
             } else Text("Ask AI", fontWeight = FontWeight.SemiBold)
         }
-        if (keyOff && keyStatus != null) Text(if (keyStatus.provider == AiProvider.NANO) "Ask AI is off: Gemini Nano is not ready." else "Ask AI is off: no ${keyStatus.provider.company} API key.", fontSize = 12.5.sp, color = c.ink2, modifier = Modifier.padding(top = 6.dp))
         error?.let { Text(it, fontSize = 13.sp, color = c.warn, modifier = Modifier.padding(top = 10.dp)) }
         answer?.let { a ->
             val live = a.changes.filter { setup.getSetting(kit, it.setting) != it.to }
@@ -1648,122 +1599,12 @@ private fun AskSheet(
                 }
             }
         }
-        if (enabled && keyStatus != null && keyStatus.enabled) {
-            Spacer(Modifier.height(16.dp))
-            AiKeySection(keyStatus, keyBusy, keyError, onKey, onProvider, onNanoDownload, onRefresh)
+        if (keyStatus != null && keyStatus.enabled) {
+            Spacer(Modifier.height(12.dp))
+            Text("${keyStatus.provider.label}${if (keyStatus.provider != AiProvider.NANO) " · ${keyStatus.used} of ${keyStatus.limit} questions today" else ""}",
+                fontSize = 12.sp, color = c.mute)
+            TextButton(onClick = onSettings) { Text("Change in Settings") }
         }
     }
 }
 
-/** Which AI answers, and its key (or Gemini Nano's state on this phone). */
-@Composable
-private fun AiKeySection(
-    st: AiKeyStatus, busy: Boolean, error: String?, onKey: (AiProvider, String?) -> Unit,
-    onProvider: (AiProvider) -> Unit, onNanoDownload: () -> Unit, onRefresh: () -> Unit,
-) {
-    val c = Avx.c
-    var editing by remember { mutableStateOf(false) }
-    var confirmRemove by remember { mutableStateOf(false) }
-    var key by remember { mutableStateOf("") }
-    var testing by remember { mutableStateOf(false) }
-    // The note names the provider it is about, so it is not shown under another one.
-    var testNote by remember { mutableStateOf<Pair<AiProvider, String>?>(null) }
-    var testJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
-    val scope = rememberCoroutineScope()
-    val context = LocalContext.current
-    val p = st.provider
-    // Another provider: the key field starts empty, so a key typed for one provider never goes to another.
-    LaunchedEffect(p) { editing = false; key = ""; testJob?.cancel(); testing = false; testNote = null }
-    // A saved key closes the field.
-    LaunchedEffect(st.enabled, st.saves) { if (st.enabled) { editing = false; key = "" } }
-    // While Android downloads Gemini Nano, look again every few seconds.
-    LaunchedEffect(st.nano) {
-        while (st.nano == io.github.pr0zak.zuspen.ai.Nano.State.DOWNLOADING) { kotlinx.coroutines.delay(5_000); onRefresh() }
-    }
-    Column(Modifier.fillMaxWidth().border(1.dp, c.line, RoundedCornerShape(14.dp)).padding(12.dp)) {
-        Lbl("AI")
-        Spacer(Modifier.height(6.dp))
-        // Gemini Nano is offered only on a phone that has it.
-        val choices = AiProvider.entries.filter { it != AiProvider.NANO || it == p || st.nano != io.github.pr0zak.zuspen.ai.Nano.State.UNAVAILABLE }
-        Row(Modifier.horizontalScroll(rememberScrollState()).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            choices.forEach { x -> SwitchChip(x.label, x == p, null) { if (x != p) onProvider(x) } }
-        }
-        Spacer(Modifier.height(8.dp))
-        if (p == AiProvider.NANO) {
-            Text(p.keyHelp, fontSize = 12.sp, color = c.ink2)
-            Spacer(Modifier.height(6.dp))
-            when (st.nano) {
-                io.github.pr0zak.zuspen.ai.Nano.State.READY -> Text("Gemini Nano is ready on this phone.", fontSize = 13.sp, color = c.good)
-                io.github.pr0zak.zuspen.ai.Nano.State.DOWNLOADING -> Row(verticalAlignment = Alignment.CenterVertically) {
-                    CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-                    Spacer(Modifier.width(8.dp))
-                    Text("Android is downloading Gemini Nano.", fontSize = 13.sp, color = c.ink)
-                }
-                io.github.pr0zak.zuspen.ai.Nano.State.UNAVAILABLE -> Text("This phone does not have Gemini Nano.", fontSize = 13.sp, color = c.warn)
-                else -> {
-                    Text("Android has to download Gemini Nano first.", fontSize = 13.sp, color = c.ink)
-                    Spacer(Modifier.height(6.dp))
-                    Button(onClick = onNanoDownload, enabled = !busy, shape = RoundedCornerShape(14.dp)) {
-                        if (busy) {
-                            CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-                            Spacer(Modifier.width(8.dp))
-                            Text("Downloading…")
-                        } else Text("Download", fontWeight = FontWeight.SemiBold)
-                    }
-                }
-            }
-        } else if (st.enabled && !editing) {
-            Text("${p.company} API key ${st.hint}", fontSize = 13.sp, color = c.ink)
-            Text("${st.used} of ${st.limit} questions today", fontSize = 12.sp, color = c.ink2)
-            Row {
-                TextButton(enabled = !testing, onClick = {
-                    testing = true
-                    testNote = null
-                    testJob = scope.launch {
-                        testNote = p to try {
-                            io.github.pr0zak.zuspen.ai.AskAi.testKey(context, p)
-                        } catch (e: kotlinx.coroutines.CancellationException) {
-                            throw e
-                        } catch (e: Exception) {
-                            AppLog.w("Zuspen", "Key test failed: ${e.javaClass.simpleName}")
-                            "Something went wrong (${e.javaClass.simpleName})."
-                        } finally {
-                            testing = false
-                        }
-                    }
-                }) { Text(if (testing) "Testing…" else "Test") }
-                TextButton(onClick = { editing = true }) { Text("Change") }
-                TextButton(onClick = { confirmRemove = true }, enabled = !busy) { Text("Remove") }
-            }
-        } else {
-            Text("${p.keyHelp} Kept encrypted on this phone. Each question counts against the key.", fontSize = 12.sp, color = c.ink2)
-            Spacer(Modifier.height(8.dp))
-            OutlinedTextField(
-                key, { key = it.trim() }, modifier = Modifier.fillMaxWidth(), singleLine = true,
-                placeholder = { Text(p.placeholder) },
-                visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
-            )
-            Spacer(Modifier.height(8.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Button(onClick = { onKey(p, key) }, enabled = !busy && key.isNotBlank(), shape = RoundedCornerShape(14.dp)) {
-                    if (busy) {
-                        CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-                        Spacer(Modifier.width(8.dp))
-                        Text("Checking…")
-                    } else Text("Save key", fontWeight = FontWeight.SemiBold)
-                }
-                if (editing) TextButton(onClick = { editing = false; key = "" }) { Text("Cancel") }
-            }
-        }
-        testNote?.takeIf { it.first == p }?.second?.let { Text(it, fontSize = 13.sp, color = if (it.contains("accepted the key")) c.good else c.warn, modifier = Modifier.padding(top = 4.dp)) }
-        error?.let { Text(it, fontSize = 13.sp, color = c.warn, modifier = Modifier.padding(top = 8.dp)) }
-    }
-    if (confirmRemove) AlertDialog(
-        onDismissRequest = { confirmRemove = false },
-        title = { Text("Remove the ${st.provider.company} API key?") },
-        text = { Text("Ask AI with ${st.provider.label} turns off until a key is added again.") },
-        confirmButton = { TextButton(onClick = { confirmRemove = false; onKey(p, null) }) { Text("Remove") } },
-        dismissButton = { TextButton(onClick = { confirmRemove = false }) { Text("Cancel") } },
-    )
-}

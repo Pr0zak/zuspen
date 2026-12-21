@@ -6,9 +6,15 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 
-/** One screen for now: the suspension setup. */
+/** The suspension setup, with Settings drawn over it so the setup screen keeps its state. */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -22,7 +28,14 @@ class MainActivity : ComponentActivity() {
                         else SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
                     enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
                 }
-                SuspensionScreen()
+                var settings by rememberSaveable { mutableStateOf(false) }
+                Box {
+                    SuspensionScreen(onSettings = { settings = true }, settingsOpen = settings)
+                    if (settings) {
+                        BackHandler { settings = false }
+                        SettingsScreen(onBack = { settings = false })
+                    }
+                }
             }
         }
     }
