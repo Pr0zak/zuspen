@@ -43,4 +43,41 @@ class AskAiTest {
         assertTrue(p.contains("Shock: FOX Float X Factory EVOL (55 mm stroke)"))
         assertTrue(!p.contains("Avinox") && !p.contains("e-MTB"))
     }
+
+    private val schema = JSONObject("""{"type":"object","additionalProperties":false,"required":["summary"],
+        "properties":{"summary":{"type":"string"},"changes":{"type":"array","items":{"type":"object","additionalProperties":false,"properties":{"to":{"type":"integer"}}}}}}""")
+
+    @Test fun openai_request_and_reply() {
+        val b = AskAi.openaiBody("m", "sys", "hi", schema)
+        assertEquals("system", b.getJSONArray("input").getJSONObject(0).getString("role"))
+        val f = b.getJSONObject("text").getJSONObject("format")
+        assertEquals(listOf("json_schema", true), listOf(f.getString("type"), f.getBoolean("strict")))
+        val reply = """{"status":"completed","output":[{"type":"reasoning"},{"type":"message","content":[{"type":"output_text","text":"{\"summary\":"},{"type":"output_text","text":"\"ok\"}"}]}]}"""
+        assertEquals("{\"summary\":\"ok\"}", AskAi.openaiText(reply))
+        val refusal = """{"output":[{"type":"message","content":[{"type":"refusal","refusal":"no"}]}]}"""
+        assertEquals("The model declined this request.", runCatching { AskAi.openaiText(refusal) }.exceptionOrNull()?.message)
+    }
+
+    @Test fun gemini_request_and_reply() {
+        val b = AskAi.geminiBody("sys", "hi", schema, jsonSchema = true)
+        assertEquals("sys", b.getJSONObject("systemInstruction").getJSONArray("parts").getJSONObject(0).getString("text"))
+        assertTrue(b.getJSONObject("generationConfig").getJSONObject("responseJsonSchema").has("additionalProperties"))
+        val old = AskAi.geminiBody("sys", "hi", schema, jsonSchema = false).getJSONObject("generationConfig").getJSONObject("responseSchema")
+        assertTrue(!old.toString().contains("additionalProperties"))
+        assertEquals("integer", old.getJSONObject("properties").getJSONObject("changes").getJSONObject("items").getJSONObject("properties").getJSONObject("to").getString("type"))
+        val reply = """{"candidates":[{"content":{"parts":[{"text":"{\"summary\":\"ok\"}"}]},"finishReason":"STOP"}]}"""
+        assertEquals("{\"summary\":\"ok\"}", AskAi.geminiText(reply))
+        val blocked = """{"promptFeedback":{"blockReason":"SAFETY"}}"""
+        assertEquals("Google blocked this request (SAFETY).", runCatching { AskAi.geminiText(blocked) }.exceptionOrNull()?.message)
+    }
+
+    @Test fun anthropic_reply() {
+        assertEquals("{}", AskAi.anthropicText("""{"stop_reason":"end_turn","content":[{"type":"thinking"},{"type":"text","text":"{}"}]}"""))
+    }
+
+    @Test fun json_is_found_in_a_chatty_reply() {
+        assertEquals("ok", AskAi.jsonIn("Sure! ```json\n{\"summary\": \"ok\"}\n```")?.getString("summary"))
+        assertEquals(null, AskAi.jsonIn("no json here"))
+        assertTrue(AskAi.nanoFormat(kit).contains("fork_psi"))
+    }
 }

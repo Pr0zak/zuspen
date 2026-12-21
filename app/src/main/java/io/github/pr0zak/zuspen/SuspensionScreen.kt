@@ -190,22 +190,25 @@ private fun turnWords(kit: Kit, k: String, from: Int, to: Int): String {
     return if (d < 0) "$n $w clockwise (${a.a.inWord})" else "$n $w counter-clockwise (${a.a.outWord})"
 }
 
-/** Whether this phone has an Anthropic key for Ask AI; never the key itself. */
+/** Which provider Ask AI uses on this phone and whether it is ready; never the key itself. */
 private data class AiKeyStatus(
-    val enabled: Boolean, val source: String, val hint: String, val used: Int, val limit: Int,
+    val provider: AiProvider, val enabled: Boolean, val hint: String, val used: Int, val limit: Int,
+    val nano: io.github.pr0zak.zuspen.ai.Nano.State,
     /** Counts saves, so a re-saved key with the same ending still closes the key field. */
     val saves: Int = 0,
 )
 
-private fun io.github.pr0zak.zuspen.ai.AskAi.Status.toKeyStatus() =
-    AiKeyStatus(enabled, "settings", hint.orEmpty(), usedToday, dailyLimit)
+private typealias AiProvider = io.github.pr0zak.zuspen.ai.AskAi.Provider
 
-private fun fetchAiStatus(context: android.content.Context): AiKeyStatus =
+private fun io.github.pr0zak.zuspen.ai.AskAi.Status.toKeyStatus() =
+    AiKeyStatus(provider, enabled, hint.orEmpty(), usedToday, dailyLimit, nano)
+
+private suspend fun fetchAiStatus(context: android.content.Context): AiKeyStatus =
     io.github.pr0zak.zuspen.ai.AskAi.status(context).toKeyStatus()
 
-/** Save [key] (checked with Anthropic first) or, with null, remove it. */
-private suspend fun saveAiKey(context: android.content.Context, key: String?): Pair<AiKeyStatus?, String?> = try {
-    io.github.pr0zak.zuspen.ai.AskAi.saveKey(context, key).toKeyStatus() to null
+/** Save [key] for [p] (checked with the provider first) or, with null, remove it. */
+private suspend fun saveAiKey(context: android.content.Context, p: AiProvider, key: String?): Pair<AiKeyStatus?, String?> = try {
+    io.github.pr0zak.zuspen.ai.AskAi.saveKey(context, p, key).toKeyStatus() to null
 } catch (e: io.github.pr0zak.zuspen.ai.AskAi.Failure) {
     null to e.message
 } catch (e: kotlinx.coroutines.CancellationException) {
@@ -216,7 +219,7 @@ private suspend fun saveAiKey(context: android.content.Context, key: String?): P
     null to "Something went wrong (${e.javaClass.simpleName})."
 }
 
-/** Ask Claude from this phone; returns the answer or an error message. */
+/** Ask the chosen provider from this phone; returns the answer or an error message. */
 private suspend fun askAi(context: android.content.Context, feel: String, setup: JSONObject): Pair<AiAnswer?, String?> = try {
     val a = io.github.pr0zak.zuspen.ai.AskAi.ask(context, feel, setup)
     AiAnswer(a.summary, a.changes.map { AiChange(it.setting, it.label, it.from ?: 0, it.to, it.unit, it.why) }, a.notes) to null
@@ -661,10 +664,24 @@ fun SuspensionScreen(onBack: (() -> Unit)? = null) {
                         kit, setup, aiFeel, aiBusy, aiAnswer, aiError,
                         enabled = true,
                         keyStatus = aiKey, keyBusy = keyBusy, keyError = keyError,
-                        onKey = { key ->
+                        onProvider = { p ->
+                            io.github.pr0zak.zuspen.ai.AskAi.choose(context, p)
+                            keyError = null
+                            scope.launch { aiKey = fetchAiStatus(context).copy(saves = aiKey?.saves ?: 0) }
+                        },
+                        onNanoDownload = {
                             keyBusy = true; keyError = null
                             scope.launch {
-                                val (st, err) = saveAiKey(context, key)
+                                if (!io.github.pr0zak.zuspen.ai.Nano.download()) keyError = "The Gemini Nano download did not finish."
+                                aiKey = fetchAiStatus(context).copy(saves = aiKey?.saves ?: 0)
+                                keyBusy = false
+                            }
+                        },
+                        onKey = { key ->
+                            val p = aiKey?.provider ?: return@AskSheet
+                            keyBusy = true; keyError = null
+                            scope.launch {
+                                val (st, err) = saveAiKey(context, p, key)
                                 if (st != null) aiKey = st.copy(saves = (aiKey?.saves ?: 0) + 1)
                                 keyError = err; keyBusy = false
                             }
@@ -1549,6 +1566,7 @@ private fun SagSheet(
 private fun AskSheet(
     kit: Kit, setup: Setup, feel: String, busy: Boolean, answer: AiAnswer?, error: String?, enabled: Boolean,
     keyStatus: AiKeyStatus?, keyBusy: Boolean, keyError: String?, onKey: (String?) -> Unit,
+    onProvider: (AiProvider) -> Unit, onNanoDownload: () -> Unit,
     onFeel: (String) -> Unit, onAsk: () -> Unit, onApply: (List<AiChange>) -> Unit, onClear: () -> Unit,
 ) {
     val c = Avx.c
@@ -1578,7 +1596,7 @@ private fun AskSheet(
                 Text("Thinking…")
             } else Text("Ask AI", fontWeight = FontWeight.SemiBold)
         }
-        if (keyOff) Text("Ask AI is off: no API key.", fontSize = 12.5.sp, color = c.ink2, modifier = Modifier.padding(top = 6.dp))
+        if (keyOff) Text(if (keyStatus?.provider == AiProvider.NANO) "Ask AI is off: Gemini Nano is not ready." else "Ask AI is off: no API key.", fontSize = 12.5.sp, color = c.ink2, modifier = Modifier.padding(top = 6.dp))
         error?.let { Text(it, fontSize = 13.sp, color = c.warn, modifier = Modifier.padding(top = 10.dp)) }
         answer?.let { a ->
             val live = a.changes.filter { setup.getSetting(kit, it.setting) != it.to }
@@ -1616,14 +1634,17 @@ private fun AskSheet(
         }
         if (enabled && keyStatus != null) {
             Spacer(Modifier.height(16.dp))
-            AiKeySection(keyStatus, keyBusy, keyError, onKey)
+            AiKeySection(keyStatus, keyBusy, keyError, onKey, onProvider, onNanoDownload)
         }
     }
 }
 
-/** Which Anthropic key this phone uses, or a field to add one. */
+/** Which AI answers, and its key (or Gemini Nano's state on this phone). */
 @Composable
-private fun AiKeySection(st: AiKeyStatus, busy: Boolean, error: String?, onKey: (String?) -> Unit) {
+private fun AiKeySection(
+    st: AiKeyStatus, busy: Boolean, error: String?, onKey: (String?) -> Unit,
+    onProvider: (AiProvider) -> Unit, onNanoDownload: () -> Unit,
+) {
     val c = Avx.c
     var editing by remember { mutableStateOf(false) }
     var confirmRemove by remember { mutableStateOf(false) }
@@ -1632,11 +1653,38 @@ private fun AiKeySection(st: AiKeyStatus, busy: Boolean, error: String?, onKey: 
     var testNote by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
-    // A saved key closes the field.
-    LaunchedEffect(st.enabled, st.saves) { if (st.enabled) { editing = false; key = "" } }
+    val p = st.provider
+    // A saved key, or another provider, closes the field.
+    LaunchedEffect(st.enabled, st.saves, p) { if (st.enabled) { editing = false; key = "" }; testNote = null }
     Column(Modifier.fillMaxWidth().border(1.dp, c.line, RoundedCornerShape(14.dp)).padding(12.dp)) {
-        if (st.enabled && !editing) {
-            Text("API key ${st.hint}", fontSize = 13.sp, color = c.ink)
+        Lbl("AI")
+        Spacer(Modifier.height(6.dp))
+        // Gemini Nano is offered only on a phone that has it.
+        val choices = AiProvider.entries.filter { it != AiProvider.NANO || st.nano != io.github.pr0zak.zuspen.ai.Nano.State.UNAVAILABLE }
+        Row(Modifier.horizontalScroll(rememberScrollState()).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            choices.forEach { x -> SwitchChip(x.label, x == p, null) { if (x != p) onProvider(x) } }
+        }
+        Spacer(Modifier.height(8.dp))
+        if (p == AiProvider.NANO) {
+            Text(p.keyHelp, fontSize = 12.sp, color = c.ink2)
+            Spacer(Modifier.height(6.dp))
+            when (st.nano) {
+                io.github.pr0zak.zuspen.ai.Nano.State.READY -> Text("Gemini Nano is ready on this phone.", fontSize = 13.sp, color = c.good)
+                io.github.pr0zak.zuspen.ai.Nano.State.DOWNLOADING -> Text("Android is downloading Gemini Nano.", fontSize = 13.sp, color = c.ink)
+                else -> {
+                    Text("Android has to download Gemini Nano first.", fontSize = 13.sp, color = c.ink)
+                    Spacer(Modifier.height(6.dp))
+                    Button(onClick = onNanoDownload, enabled = !busy, shape = RoundedCornerShape(14.dp)) {
+                        if (busy) {
+                            CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                            Spacer(Modifier.width(8.dp))
+                            Text("Downloading…")
+                        } else Text("Download", fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
+        } else if (st.enabled && !editing) {
+            Text("${p.company} API key ${st.hint}", fontSize = 13.sp, color = c.ink)
             Text("${st.used} of ${st.limit} questions today", fontSize = 12.sp, color = c.ink2)
             Row {
                 TextButton(enabled = !testing, onClick = {
@@ -1644,7 +1692,7 @@ private fun AiKeySection(st: AiKeyStatus, busy: Boolean, error: String?, onKey: 
                     testNote = null
                     scope.launch {
                         testNote = try {
-                            io.github.pr0zak.zuspen.ai.AskAi.testKey(context)
+                            io.github.pr0zak.zuspen.ai.AskAi.testKey(context, p)
                         } catch (e: kotlinx.coroutines.CancellationException) {
                             throw e
                         } catch (e: Exception) {
@@ -1656,15 +1704,14 @@ private fun AiKeySection(st: AiKeyStatus, busy: Boolean, error: String?, onKey: 
                     }
                 }) { Text(if (testing) "Testing…" else "Test") }
                 TextButton(onClick = { editing = true }) { Text("Change") }
-                if (st.source == "settings") TextButton(onClick = { confirmRemove = true }, enabled = !busy) { Text("Remove") }
+                TextButton(onClick = { confirmRemove = true }, enabled = !busy) { Text("Remove") }
             }
         } else {
-            Text("Anthropic API key (platform.claude.com → API Keys). Kept encrypted on this phone; each question is billed to it.",
-                fontSize = 12.sp, color = c.ink2)
+            Text("${p.keyHelp} Kept encrypted on this phone; each question is billed to it.", fontSize = 12.sp, color = c.ink2)
             Spacer(Modifier.height(8.dp))
             OutlinedTextField(
                 key, { key = it.trim() }, modifier = Modifier.fillMaxWidth(), singleLine = true,
-                placeholder = { Text("sk-ant-…") },
+                placeholder = { Text(p.placeholder) },
                 visualTransformation = PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
             )
@@ -1680,13 +1727,13 @@ private fun AiKeySection(st: AiKeyStatus, busy: Boolean, error: String?, onKey: 
                 if (editing) TextButton(onClick = { editing = false; key = "" }) { Text("Cancel") }
             }
         }
-        testNote?.let { Text(it, fontSize = 13.sp, color = if (it.startsWith("Anthropic accepted")) c.good else c.warn, modifier = Modifier.padding(top = 4.dp)) }
+        testNote?.let { Text(it, fontSize = 13.sp, color = if (it.contains("accepted the key")) c.good else c.warn, modifier = Modifier.padding(top = 4.dp)) }
         error?.let { Text(it, fontSize = 13.sp, color = c.warn, modifier = Modifier.padding(top = 8.dp)) }
     }
     if (confirmRemove) AlertDialog(
         onDismissRequest = { confirmRemove = false },
-        title = { Text("Remove the API key?") },
-        text = { Text("Ask AI turns off until a key is added again.") },
+        title = { Text("Remove the ${st.provider.company} API key?") },
+        text = { Text("Ask AI with ${st.provider.label} turns off until a key is added again.") },
         confirmButton = { TextButton(onClick = { confirmRemove = false; onKey(null) }) { Text("Remove") } },
         dismissButton = { TextButton(onClick = { confirmRemove = false }) { Text("Cancel") } },
     )

@@ -18,19 +18,18 @@ import kotlin.math.roundToInt
 
 /**
  * Ask AI on the phone.
- * The rider's setup and wish go to Claude with the adjuster ranges; the
- * answer comes back as structured changes, each clamped to the adjuster's
- * real range here, so a bad suggestion can never set an impossible value.
- * The API key is kept in [SecretStore]; a daily cap limits spend.
+ * The rider's setup and wish go to the chosen provider (Claude, ChatGPT, Gemini,
+ * or Gemini Nano on the phone) with the adjuster ranges; the answer comes back as
+ * changes, each clamped to the adjuster's real range here, so a bad suggestion can
+ * never set an impossible value. API keys are kept in [SecretStore]; a daily cap
+ * limits spend on the cloud providers.
  *
- * Plain HTTPS to the Messages API rather than Anthropic's Java SDK: the SDK
- * would more than double the APK (minify is off), for one request type.
+ * Plain HTTPS rather than the providers' SDKs: those would grow the APK a lot
+ * (minify is off), for one request type each.
  */
 object AskAi {
-    const val MODEL = "claude-opus-5-5"
     const val DAILY_LIMIT = 40
 
-    data class Status(val enabled: Boolean, val hint: String?, val usedToday: Int, val dailyLimit: Int)
     data class Change(val setting: String, val label: String, val side: String, val key: String, val from: Int?, val to: Int, val unit: String, val why: String)
     data class Answer(val summary: String, val changes: List<Change>, val notes: List<String>)
 
@@ -117,93 +116,118 @@ How to tune:
         ),
     )
 
-    fun status(context: Context): Status {
-        val key = SecretStore(context).get(SecretStore.ANTHROPIC_KEY)
-        return Status(!key.isNullOrEmpty(), key?.takeLast(4)?.let { "…$it" }, usedToday(context), DAILY_LIMIT)
+    /** Where Ask AI sends the question. [secret] names the key in [SecretStore]; Gemini Nano needs none. */
+    enum class Provider(val id: String, val label: String, val company: String, val secret: String?, val model: String, val keyHelp: String, val placeholder: String) {
+        ANTHROPIC("anthropic", "Claude", "Anthropic", SecretStore.ANTHROPIC_KEY, "claude-opus-5-5",
+            "Anthropic API key (platform.claude.com → API Keys).", "sk-ant-…"),
+        OPENAI("openai", "ChatGPT", "OpenAI", SecretStore.OPENAI_KEY, "gpt-6.2-sol",
+            "OpenAI API key (platform.openai.com → API keys).", "sk-…"),
+        GEMINI("gemini", "Gemini", "Google", SecretStore.GEMINI_KEY, "gemini-helium",
+            "Gemini API key (aistudio.google.com → Get API key). Google's free tier works with it.", "AIza…"),
+        NANO("nano", "Gemini Nano", "Google", null, "",
+            "Runs on this phone: no key, no internet, no cost.", "");
+
+        companion object {
+            fun of(id: String?): Provider = entries.firstOrNull { it.id == id } ?: ANTHROPIC
+        }
     }
 
-    /** Checks [key] with Anthropic, then keeps it; null removes the key. */
-    suspend fun saveKey(context: Context, key: String?): Status = withContext(Dispatchers.IO) {
+    data class Status(
+        val provider: Provider,
+        /** A key is saved, or Gemini Nano is ready. */
+        val enabled: Boolean,
+        val hint: String?,
+        val usedToday: Int,
+        val dailyLimit: Int,
+        val nano: Nano.State,
+    )
+
+    private fun prefs(context: Context) = context.getSharedPreferences("zuspen", Context.MODE_PRIVATE)
+
+    /** The provider picked on this phone. Gemini Nano falls back to Claude on a phone that does not have it. */
+    fun chosen(context: Context, nano: Nano.State): Provider =
+        Provider.of(prefs(context).getString("ai_provider", null)).let { if (it == Provider.NANO && nano == Nano.State.UNAVAILABLE) Provider.ANTHROPIC else it }
+
+    fun choose(context: Context, p: Provider) { prefs(context).edit().putString("ai_provider", p.id).apply() }
+
+    suspend fun status(context: Context): Status {
+        val nano = Nano.state()
+        val p = chosen(context, nano)
+        val key = p.secret?.let { SecretStore(context).get(it) }
+        val enabled = if (p == Provider.NANO) nano == Nano.State.READY else !key.isNullOrEmpty()
+        return Status(p, enabled, key?.takeLast(4)?.let { "…$it" }, usedToday(context), DAILY_LIMIT, nano)
+    }
+
+    /** The request that checks a key: a list of models, which costs nothing. */
+    private fun keyCheck(p: Provider, key: String): Pair<Int, String> = when (p) {
+        Provider.ANTHROPIC -> call("GET", "$ANTHROPIC_API/v1/models?limit=1", anthropicHeaders(key), null, 20_000)
+        Provider.OPENAI -> call("GET", "$OPENAI_API/v1/models", openaiHeaders(key), null, 20_000)
+        Provider.GEMINI -> call("GET", "$GEMINI_API/v1beta/models?pageSize=1", geminiHeaders(key), null, 20_000)
+        Provider.NANO -> 200 to ""
+    }
+
+    /** Google answers 400 to a key it does not know; the others 401 or 403. */
+    private fun rejected(p: Provider, code: Int) = code == 401 || code == 403 || (p == Provider.GEMINI && code == 400)
+
+    /** Checks [key] with [p], then keeps it; null removes the key. */
+    suspend fun saveKey(context: Context, p: Provider, key: String?): Status = withContext(Dispatchers.IO) {
         val store = SecretStore(context)
+        val name = p.secret ?: throw Failure("Gemini Nano needs no key.")
         if (key == null) {
-            store.put(SecretStore.ANTHROPIC_KEY, null)
+            store.put(name, null)
             return@withContext status(context)
         }
         val k = key.trim()
         if (!SecretStore.isHeaderSafe(k)) throw Failure("The key is empty or contains spaces or other characters a key does not have.")
         if (k.length > 300) throw Failure("The key is too long.")
-        val (code, _) = try {
-            call("GET", "$API/v1/models?limit=1", k, null, 20_000)
+        val code = try {
+            keyCheck(p, k).first
         } catch (e: IOException) {
-            throw Failure("Could not reach the Anthropic API.")
+            throw Failure("Could not reach ${p.company}.")
         }
-        when (code) {
-            200 -> Unit
-            401, 403 -> throw Failure("Anthropic rejected this API key.")
-            else -> throw Failure("Anthropic API error $code.")
+        when {
+            code == 200 -> Unit
+            rejected(p, code) -> throw Failure("${p.company} rejected this API key.")
+            else -> throw Failure("${p.company} API error $code.")
         }
-        store.put(SecretStore.ANTHROPIC_KEY, k)
+        store.put(name, k)
         status(context)
     }
 
-    /** Checks the saved key with Anthropic (GET /v1/models); a sentence saying what happened. */
-    suspend fun testKey(context: Context): String = withContext(Dispatchers.IO) {
-        val key = SecretStore(context).get(SecretStore.ANTHROPIC_KEY) ?: return@withContext "No key saved."
+    /** Checks the saved key with its provider (a list of models); a sentence saying what happened. */
+    suspend fun testKey(context: Context, p: Provider): String = withContext(Dispatchers.IO) {
+        val key = p.secret?.let { SecretStore(context).get(it) } ?: return@withContext "No key saved."
         val code = try {
-            call("GET", "$API/v1/models?limit=1", key, null, 20_000).first
+            keyCheck(p, key).first
         } catch (e: IOException) {
-            return@withContext "Could not reach the Anthropic API."
+            return@withContext "Could not reach ${p.company}."
         }
-        when (code) {
-            200 -> "Anthropic accepted the key."
-            401, 403 -> "Anthropic rejected the key."
-            else -> "Anthropic API error $code."
+        when {
+            code == 200 -> "${p.company} accepted the key."
+            rejected(p, code) -> "${p.company} rejected the key."
+            else -> "${p.company} API error $code."
         }
     }
 
-    /** Asks Claude for changes toward [feel], given [setup] (the screen's setup JSON with sag). */
+    /** Asks the chosen provider for changes toward [feel], given [setup] (the screen's setup JSON with sag). */
     suspend fun ask(context: Context, feel: String, setup: JSONObject): Answer = withContext(Dispatchers.IO) {
-        val key = SecretStore(context).get(SecretStore.ANTHROPIC_KEY)
-            ?: throw Failure("Ask AI is off: no Anthropic API key.")
+        val p = chosen(context, Nano.state())
         val wish = feel.trim()
         if (wish.isEmpty()) throw Failure("No feel entered.")
         if (wish.length > 2000) throw Failure("Longer than 2000 characters.")
-        // Check and count together, so parallel questions cannot pass the cap.
-        val allowed = synchronized(this@AskAi) { if (usedToday(context) >= DAILY_LIMIT) false else { countUse(context); true } }
-        if (!allowed) throw Failure("Daily Ask AI limit reached ($DAILY_LIMIT).")
-
         val kit = Catalog.load(context).kitOf(setup)
-        val body = JSONObject()
-            .put("model", MODEL)
-            .put("max_tokens", 16000)
-            .put("system", systemPrompt(kit))
-            .put("messages", JSONArray().put(JSONObject()
-                .put("role", "user")
-                .put("content", "Current setup:\n${describe(setup, kit)}\n\nThe feel I want:\n$wish")))
-            .put("output_config", JSONObject()
-                .put("effort", "medium")
-                .put("format", JSONObject().put("type", "json_schema").put("schema", JSONObject(schema(kit)))))
-            // A request the model declines is retried on a fallback model.
-            .put("fallbacks", "default")
-        val (code, text) = try {
-            call("POST", "$API/v1/messages", key, body.toString(), 150_000, beta = "server-side-fallback-2026-07-01")
-        } catch (e: IOException) {
-            throw Failure("Could not reach the Anthropic API.")
+        val system = systemPrompt(kit)
+        val user = "Current setup:\n${describe(setup, kit)}\n\nThe feel I want:\n$wish"
+        val text = if (p == Provider.NANO) {
+            Nano.generate("$system\n${nanoFormat(kit)}\n\n$user")
+        } else {
+            val key = SecretStore(context).get(p.secret!!) ?: throw Failure("Ask AI is off: no ${p.company} API key.")
+            // Check and count together, so parallel questions cannot pass the cap.
+            val allowed = synchronized(this@AskAi) { if (usedToday(context) >= DAILY_LIMIT) false else { countUse(context); true } }
+            if (!allowed) throw Failure("Daily Ask AI limit reached ($DAILY_LIMIT).")
+            cloud(p, key, system, user, kit)
         }
-        when (code) {
-            200 -> Unit
-            401, 403 -> throw Failure("Anthropic rejected this API key.")
-            429 -> throw Failure("Anthropic is rate limiting requests.")
-            else -> throw Failure("Anthropic API error $code.")
-        }
-        val resp = runCatching { JSONObject(text) }.getOrNull() ?: throw Failure("No usable answer.")
-        val stop = resp.optString("stop_reason")
-        if (stop == "refusal") throw Failure("The model declined this request.")
-        val blocks = resp.optJSONArray("content") ?: JSONArray()
-        val answer = (0 until blocks.length()).mapNotNull { blocks.optJSONObject(it) }
-            .filter { it.optString("type") == "text" }.joinToString("") { it.optString("text") }
-        val o = runCatching { JSONObject(answer) }.getOrNull()
-            ?: throw Failure("No usable answer (stop reason ${stop.ifEmpty { "none" }}).")
+        val o = jsonIn(text) ?: throw Failure("No usable answer.")
         val changes = o.optJSONArray("changes") ?: JSONArray()
         val notes = o.optJSONArray("notes") ?: JSONArray()
         Answer(
@@ -213,18 +237,145 @@ How to tune:
         )
     }
 
-    private const val API = "https://api.anthropic.com"
+    /** One question to a cloud provider; returns the answer's text (JSON by schema). */
+    private fun cloud(p: Provider, key: String, system: String, user: String, kit: Kit): String {
+        val schema = JSONObject(schema(kit))
+        fun send(url: String, headers: Map<String, String>, body: JSONObject): Pair<Int, String> = try {
+            call("POST", url, headers, body.toString(), 150_000)
+        } catch (e: IOException) {
+            throw Failure("Could not reach ${p.company}.")
+        }
+        fun check(code: Int) = when {
+            code == 200 -> Unit
+            rejected(p, code) -> throw Failure("${p.company} rejected this API key.")
+            code == 429 -> throw Failure("${p.company} is rate limiting requests.")
+            else -> throw Failure("${p.company} API error $code.")
+        }
+        return when (p) {
+            Provider.ANTHROPIC -> {
+                val (code, text) = send("$ANTHROPIC_API/v1/messages", anthropicHeaders(key) + ("anthropic-beta" to "server-side-fallback-2026-07-01"),
+                    anthropicBody(system, user, schema))
+                check(code)
+                anthropicText(text)
+            }
+            Provider.OPENAI -> {
+                val (code, text) = send("$OPENAI_API/v1/responses", openaiHeaders(key), openaiBody(p.model, system, user, schema))
+                check(code)
+                openaiText(text)
+            }
+            Provider.GEMINI -> {
+                val url = "$GEMINI_API/v1beta/models/${p.model}:generateContent"
+                var (code, text) = send(url, geminiHeaders(key), geminiBody(system, user, schema, jsonSchema = true))
+                // An API version that does not take full JSON Schema: the older OpenAPI-style field, without additionalProperties.
+                if (code == 400 && !text.contains("API_KEY")) {
+                    val retry = send(url, geminiHeaders(key), geminiBody(system, user, schema, jsonSchema = false))
+                    code = retry.first; text = retry.second
+                }
+                check(code)
+                geminiText(text)
+            }
+            Provider.NANO -> error("not a cloud provider")
+        }
+    }
+
+    private const val ANTHROPIC_API = "https://api.anthropic.com"
+    private const val OPENAI_API = "https://api.openai.com"
+    private const val GEMINI_API = "https://generativelanguage.googleapis.com"
+
+    private fun anthropicHeaders(key: String) = mapOf("x-api-key" to key, "anthropic-version" to "2026-10-21")
+    private fun openaiHeaders(key: String) = mapOf("Authorization" to "Bearer $key")
+    private fun geminiHeaders(key: String) = mapOf("x-goog-api-key" to key)
+
+    internal fun anthropicBody(system: String, user: String, schema: JSONObject): JSONObject = JSONObject()
+        .put("model", Provider.ANTHROPIC.model)
+        .put("max_tokens", 16000)
+        .put("system", system)
+        .put("messages", JSONArray().put(JSONObject().put("role", "user").put("content", user)))
+        .put("output_config", JSONObject()
+            .put("effort", "medium")
+            .put("format", JSONObject().put("type", "json_schema").put("schema", schema)))
+        // A request the model declines is retried on a fallback model.
+        .put("fallbacks", "default")
+
+    internal fun anthropicText(body: String): String {
+        val resp = runCatching { JSONObject(body) }.getOrNull() ?: throw Failure("No usable answer.")
+        if (resp.optString("stop_reason") == "refusal") throw Failure("The model declined this request.")
+        val blocks = resp.optJSONArray("content") ?: JSONArray()
+        return (0 until blocks.length()).mapNotNull { blocks.optJSONObject(it) }
+            .filter { it.optString("type") == "text" }.joinToString("") { it.optString("text") }
+    }
+
+    internal fun openaiBody(model: String, system: String, user: String, schema: JSONObject): JSONObject = JSONObject()
+        .put("model", model)
+        .put("input", JSONArray()
+            .put(JSONObject().put("role", "system").put("content", system))
+            .put(JSONObject().put("role", "user").put("content", user)))
+        .put("text", JSONObject().put("format", JSONObject()
+            .put("type", "json_schema").put("name", "dial_changes").put("schema", schema).put("strict", true)))
+
+    internal fun openaiText(body: String): String {
+        val resp = runCatching { JSONObject(body) }.getOrNull() ?: throw Failure("No usable answer.")
+        val out = resp.optJSONArray("output") ?: JSONArray()
+        val parts = (0 until out.length()).mapNotNull { out.optJSONObject(it) }
+            .filter { it.optString("type") == "message" }
+            .flatMap { m -> m.optJSONArray("content")?.let { c -> (0 until c.length()).mapNotNull { c.optJSONObject(it) } }.orEmpty() }
+        if (parts.any { it.optString("type") == "refusal" }) throw Failure("The model declined this request.")
+        return parts.filter { it.optString("type") == "output_text" }.joinToString("") { it.optString("text") }
+    }
+
+    internal fun geminiBody(system: String, user: String, schema: JSONObject, jsonSchema: Boolean): JSONObject = JSONObject()
+        .put("systemInstruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", system))))
+        .put("contents", JSONArray().put(JSONObject().put("role", "user").put("parts", JSONArray().put(JSONObject().put("text", user)))))
+        .put("generationConfig", JSONObject()
+            .put("responseMimeType", "application/json")
+            .put(if (jsonSchema) "responseJsonSchema" else "responseSchema", if (jsonSchema) schema else withoutExtras(schema)))
+
+    /** The schema without additionalProperties, which Gemini's older schema field does not take. */
+    private fun withoutExtras(o: JSONObject): JSONObject {
+        val out = JSONObject()
+        for (k in o.keys()) {
+            if (k == "additionalProperties") continue
+            out.put(k, when (val v = o.get(k)) {
+                is JSONObject -> withoutExtras(v)
+                is JSONArray -> JSONArray().apply { for (i in 0 until v.length()) put(v.get(i).let { if (it is JSONObject) withoutExtras(it) else it }) }
+                else -> v
+            })
+        }
+        return out
+    }
+
+    internal fun geminiText(body: String): String {
+        val resp = runCatching { JSONObject(body) }.getOrNull() ?: throw Failure("No usable answer.")
+        resp.optJSONObject("promptFeedback")?.optString("blockReason")?.takeIf { it.isNotBlank() }?.let {
+            throw Failure("Google blocked this request ($it).")
+        }
+        val cand = resp.optJSONArray("candidates")?.optJSONObject(0) ?: throw Failure("No usable answer.")
+        val parts = cand.optJSONObject("content")?.optJSONArray("parts") ?: JSONArray()
+        val text = (0 until parts.length()).mapNotNull { parts.optJSONObject(it) }.joinToString("") { it.optString("text") }
+        if (text.isBlank()) throw Failure("No usable answer (finish reason ${cand.optString("finishReason").ifEmpty { "none" }}).")
+        return text
+    }
+
+    /** Gemini Nano gets the answer's shape as words, since it is not asked for structured output. */
+    internal fun nanoFormat(kit: Kit): String =
+        "Answer with only a JSON object and no other text, in this shape: " +
+            "{\"summary\": string, \"changes\": [{\"setting\": one of ${settings(kit).keys.joinToString(", ")}, \"to\": integer, \"why\": string}], \"notes\": [string]}"
+
+    /** The JSON object in a reply: the whole reply, or the part between the first { and the last }. */
+    internal fun jsonIn(text: String): JSONObject? {
+        runCatching { JSONObject(text.trim()) }.getOrNull()?.let { return it }
+        val a = text.indexOf('{'); val b = text.lastIndexOf('}')
+        return if (a in 0 until b) runCatching { JSONObject(text.substring(a, b + 1)) }.getOrNull() else null
+    }
 
     /** One request; returns the status and the body (the error body on failure). */
-    private fun call(method: String, url: String, key: String, body: String?, timeoutMs: Int, beta: String? = null): Pair<Int, String> {
+    private fun call(method: String, url: String, headers: Map<String, String>, body: String?, timeoutMs: Int): Pair<Int, String> {
         val conn = URL(url).openConnection() as HttpURLConnection
         conn.requestMethod = method
-        conn.instanceFollowRedirects = false // the key goes to api.anthropic.com only
+        conn.instanceFollowRedirects = false // the key goes to the provider's own host only
         conn.connectTimeout = 15_000
         conn.readTimeout = timeoutMs
-        conn.setRequestProperty("x-api-key", key)
-        conn.setRequestProperty("anthropic-version", "2026-10-21")
-        beta?.let { conn.setRequestProperty("anthropic-beta", it) }
+        headers.forEach { (k, v) -> conn.setRequestProperty(k, v) }
         try {
             if (body != null) {
                 val bytes = body.toByteArray()
@@ -297,7 +448,7 @@ How to tune:
     }
 
     private fun usedToday(context: Context): Int {
-        val sp = context.getSharedPreferences("zuspen", Context.MODE_PRIVATE)
+        val sp = prefs(context)
         return if (sp.getString("ai_used_day", "") == LocalDate.now().toString()) sp.getInt("ai_used", 0) else 0
     }
 

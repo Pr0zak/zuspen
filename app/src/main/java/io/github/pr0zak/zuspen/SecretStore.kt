@@ -80,6 +80,8 @@ class SecretStore(context: Context) {
         private const val IV = 12
 
         const val ANTHROPIC_KEY = "anthropic_api_key"
+        const val OPENAI_KEY = "openai_api_key"
+        const val GEMINI_KEY = "gemini_api_key"
         private val OLD_NAMES = emptyMap<String, String>()
         /** Names before app 0.14, moved on first read. */
     }
