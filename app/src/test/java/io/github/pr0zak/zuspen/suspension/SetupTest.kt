@@ -6,70 +6,103 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
-/** The catalog-driven setup gives the PL Carbon Pro exactly what the fixed code did. */
+/** Starting points, saving and loading for a fork and shock picked from the catalog. */
 class SetupTest {
 
-    private val kit = Catalog.parse(File("src/main/assets/suspension-catalog.json").readText()).kit(null)
+    private val cat = Catalog.parse(File("src/main/assets/suspension-catalog.json").readText())
+    private val kit = cat.kit()
 
-    // ----- the code before the catalog, copied as it was -----
-    private data class Old(val fPsi: Int, val fHsc: Int, val fLsc: Int, val fHsr: Int, val fLsr: Int, val sPsi: Int, val sLsc: Int, val sLsr: Int)
-    private val table = listOf(
-        listOf(120, 130, 71, 9, 8, 135, 9), listOf(130, 140, 76, 8, 7, 145, 8), listOf(140, 150, 81, 7, 7, 155, 8),
-        listOf(150, 160, 85, 7, 6, 165, 7), listOf(160, 170, 90, 7, 6, 175, 7), listOf(170, 180, 95, 7, 5, 185, 7),
-        listOf(180, 190, 99, 6, 4, 195, 6), listOf(190, 200, 104, 5, 4, 205, 6), listOf(200, 210, 109, 4, 3, 215, 5),
-        listOf(210, 220, 113, 3, 2, 225, 4), listOf(220, 230, 115, 3, 1, 235, 4), listOf(230, 240, 117, 2, 0, 245, 3),
-        listOf(240, 260, 120, 1, 0, 260, 2),
-    )
-    private fun oldBaseline(weight: Int, style: String, wheel: String): Old {
-        val row = table.firstOrNull { weight >= it[0] && weight < it[1] } ?: if (weight < 120) table.first() else table.last()
-        var fPsi = row[2]; var fHsc = 5; var fLsc = 10; var fHsr = row[4]; val fLsr = row[3]
-        var sPsi = row[5]; var sLsc = 5; var sLsr = row[6]
-        if (wheel == "mullet") sPsi += 5
-        when (style) {
-            "plush" -> { fPsi -= 4; sPsi -= 8; fLsc = (fLsc + 2).coerceAtMost(16); fHsc = (fHsc + 1).coerceAtMost(8); sLsc = (sLsc + 2).coerceAtMost(10) }
-            "enduro" -> { fPsi += 4; sPsi += 8; fLsc = (fLsc - 2).coerceAtLeast(0); fHsc = (fHsc - 1).coerceAtLeast(0); sLsc = (sLsc - 2).coerceAtLeast(0) }
-            "park" -> { fPsi += 7; sPsi += 15; fLsc = (fLsc - 3).coerceAtLeast(0); fHsc = (fHsc - 2).coerceAtLeast(0); fHsr = (fHsr - 1).coerceAtLeast(0); sLsr = (sLsr - 1).coerceAtLeast(0) }
-        }
-        return Old(fPsi, fHsc, fLsc, fHsr, fLsr, sPsi, sLsc, sLsr)
-    }
-
-    private fun Setup.old() = Old(forkPsi, get(kit.adj("fork_hsc")!!), get(kit.adj("fork_lsc")!!), get(kit.adj("fork_hsr")!!),
+    private data class V(val fPsi: Int, val fHsc: Int, val fLsc: Int, val fHsr: Int, val fLsr: Int, val sPsi: Int, val sLsc: Int, val sLsr: Int)
+    private fun Setup.v() = V(forkPsi, get(kit.adj("fork_hsc")!!), get(kit.adj("fork_lsc")!!), get(kit.adj("fork_hsr")!!),
         get(kit.adj("fork_lsr")!!), shockPsi, get(kit.adj("shock_lsc")!!), get(kit.adj("shock_lsr")!!))
+    private fun Setup.v(k: Kit, key: String) = get(k.adj(key)!!)
 
     @Test
-    fun baseline_matches_the_old_code_for_every_weight_style_and_wheel() {
-        for (w in 90..300) for (style in listOf("balanced", "plush", "enduro", "park")) for (wheel in listOf("29", "mullet")) {
-            assertEquals("$w $style $wheel", oldBaseline(w, style, wheel), baseline(kit, w, style, wheel, null).old())
+    fun the_default_parts_are_the_fox_36_and_float_x() {
+        assertEquals("fox36-factory-gripx2", kit.fork.id)
+        assertEquals("fox-floatx-factory", kit.shock.id)
+        assertEquals("fox36-factory-gripx2|fox-floatx-factory", kit.key)
+    }
+
+    @Test
+    fun baseline_uses_fox_standard_chart_and_weight_as_shock_psi() {
+        val s = baseline(kit, 180, "balanced", "29", null)
+        assertEquals(V(89, 5, 10, 4, 6, 180, 5, 6), s.v())   // FOX 36 FLOAT column 180-190 lb; shock = weight in lb
+    }
+
+    @Test
+    fun an_ebike_uses_the_e_bike_column() {
+        assertEquals(99, baseline(kit, 180, "balanced", "29", null, ebike = true).forkPsi)
+        val k27 = cat.kit("fox38-factory-gripx2-2027")
+        // FOX prints one column for the 2027 38, so both give the same.
+        assertEquals(80, baseline(k27, 180, "balanced", "29", null).forkPsi)
+        assertEquals(80, baseline(k27, 180, "balanced", "29", null, ebike = true).forkPsi)
+        val k26 = cat.kit("fox38-factory-gripx2-2026")
+        assertEquals(97, baseline(k26, 180, "balanced", "29", null).forkPsi)
+        assertEquals(106, baseline(k26, 180, "balanced", "29", null, ebike = true).forkPsi)
+    }
+
+    @Test
+    fun riding_style_moves_air_and_dials() {
+        val b = baseline(kit, 180, "balanced", "29", null)
+        val p = baseline(kit, 180, "park", "29", null)
+        assertEquals(b.forkPsi + 7, p.forkPsi)
+        assertEquals(b.shockPsi + 15, p.shockPsi)
+        assertEquals(b.v(kit, "fork_lsc") - 3, p.v(kit, "fork_lsc"))
+        val plush = baseline(kit, 100, "plush", "29", null)
+        assertEquals(100, plush.shockPsi)                    // kept inside the shock's range
+    }
+
+    @Test
+    fun default_setup_has_every_dial_in_range() {
+        for (f in cat.forks) for (sh in cat.shocks) {
+            val k = cat.kit(f.id, sh.id)
+            val d = defaultSetup(k)
+            for (a in k.adjs) a.max?.let { m -> assertTrue("${k.key} ${a.key}", d.get(a) in Setup.UNSET..m) }
+            for (fork in listOf(true, false)) {
+                val s = k.part(fork).sag
+                assertTrue("${k.key} psi", d.psi(fork) in s.psiLo..s.psiHi)
+            }
         }
     }
 
     @Test
-    fun default_setup_is_the_old_default() {
-        val d = defaultSetup(kit)
-        assertEquals(Old(94, 5, 10, 4, 6, 195, 5, 6), d.old())
-        assertEquals("OPEN", d.lever)
-        assertEquals("pl-carbon-pro", d.bike)
+    fun a_setup_saved_with_a_bike_model_loads_that_models_parts() {
+        val old = JSONObject("""{"bike":"pr-carbon","weight_lbs":205,"style":"park","wheel":"mullet",
+            "fork":{"psi":101,"lsr":5},"shock":{"psi":210}}""")
+        val k = cat.kitOf(old)
+        assertEquals("fox-awlhd-rail|fox-float-rhythm", k.key)
+        val s = parseSetup(old, k)
+        assertEquals(listOf(205, "park", "mullet", 101, 210), listOf(s.weightLbs, s.style, s.wheel, s.forkPsi, s.shockPsi))
+        // A fitted part saved then wins over the model's.
+        val swapped = JSONObject("""{"bike":"pl-carbon-pro","fork_part":"fox38-factory-gripx2-2026"}""")
+        assertEquals("fox38-factory-gripx2-2026|fox-floatx-factory", cat.kitOf(swapped).key)
     }
 
     @Test
-    fun a_setup_saved_by_the_old_code_loads_the_same() {
-        val old = JSONObject("""{"weight_lbs":205,"style":"park","wheel":"mullet",
-            "fork":{"psi":101,"hsc":3,"lsc":7,"hsr":3,"lsr":5},"shock":{"psi":210,"lsc":3,"lsr":5,"lever":"FIRM"}}""")
-        val s = parseSetup(old, kit)
-        assertEquals(Old(101, 3, 7, 3, 5, 210, 3, 5), s.old())
-        assertEquals(listOf(205, "park", "mullet", "FIRM"), listOf(s.weightLbs, s.style, s.wheel, s.lever))
-        // and saves back in the same shape, plus the bike
-        val back = s.toJson(kit)
-        assertEquals("pl-carbon-pro", back.getString("bike"))
-        for (k in listOf("psi", "hsc", "lsc", "hsr", "lsr")) assertEquals(old.getJSONObject("fork").getInt(k), back.getJSONObject("fork").getInt(k))
-        for (k in listOf("psi", "lsc", "lsr")) assertEquals(old.getJSONObject("shock").getInt(k), back.getJSONObject("shock").getInt(k))
-        assertEquals("FIRM", back.getJSONObject("shock").getString("lever"))
+    fun parts_travel_and_stroke_save_and_load() {
+        val k = cat.kit("fox36-performance-grip", "fox-floatx2-2026", 150.0, 62.5)
+        val s = defaultSetup(k).withLever(true, "FIRM").copy(ebike = true, wheel = "27.5")
+        val json = s.toJson(k)
+        val k2 = cat.kitOf(json)
+        assertEquals(k.key, k2.key)
+        assertEquals(150.0, k2.fork.sag.strokeMm, 0.0)
+        assertEquals(150, k2.fork.travelMm)
+        assertEquals(62.5, k2.shock.sag.strokeMm, 0.0)
+        val back = parseSetup(json, k2)
+        assertEquals(listOf("FIRM", true, "27.5"), listOf(back.forkLever, back.ebike, back.wheel))
     }
 
     @Test
     fun missing_values_fall_back_to_the_defaults() {
         val s = parseSetup(JSONObject("""{"fork":{"psi":90},"shock":{}}"""), kit)
-        assertEquals(Old(90, 5, 10, 4, 6, 195, 5, 6), s.old())
+        assertEquals(V(90, 5, 10, 4, 6, 180, 5, 6), s.v())
+        assertEquals("29", parseSetup(JSONObject("""{"wheel":"26"}"""), kit).wheel)
+    }
+
+    @Test
+    fun an_unknown_part_id_falls_back_to_the_default() {
+        assertEquals("fox36-factory-gripx2", cat.kit("nope").fork.id)
     }
 
     @Test
@@ -82,149 +115,48 @@ class SetupTest {
     }
 
     @Test
-    fun symptoms_change_the_same_dials_as_before() {
+    fun symptoms_turn_the_right_dials() {
         val d = defaultSetup(kit)
         fun s(id: String) = SYMPTOMS.first { it.id == id }
         assertTrue(SYMPTOMS.all { it.fits(kit) })
+        assertTrue(SYMPTOMS.none { it.id == "motor_squat" })
         assertEquals(8, s("brake_dive").apply(kit, d).get(kit.adj("fork_lsc")!!))
         assertEquals(7, s("harsh_hands").apply(kit, d).get(kit.adj("fork_hsc")!!))
         assertEquals(4, s("bucking").apply(kit, d).get(kit.adj("shock_lsr")!!))
         assertEquals(8, s("packing_down").apply(kit, d).get(kit.adj("shock_lsr")!!))
         assertEquals(4, s("bottoming_out").apply(kit, d).get(kit.adj("fork_hsc")!!))
         s("poor_traction").apply(kit, d).let { assertEquals(7, it.get(kit.adj("shock_lsr")!!)); assertEquals(6, it.get(kit.adj("shock_lsc")!!)) }
-        assertEquals(3, s("motor_squat").apply(kit, d).get(kit.adj("shock_lsc")!!))
         assertEquals(
             "Turn the fork's inner LSC knob 2 clicks clockwise (firmer). It props the front up under braking without making square-edge hits harsh.",
             s("brake_dive").remedy(kit),
         )
         assertEquals("Fork LSC 2 clicks firmer", s("brake_dive").action(kit))
         assertTrue(s("bottoming_out").remedy(kit).endsWith("volume spacer to the EVOL air sleeve."))
+        assertTrue(!s("poor_traction").remedy(kit).contains("motor"))
     }
 
     @Test
     fun changes_list_air_and_each_dial() {
         val d = defaultSetup(kit)
         val c = d.withSetting(kit, "fork_psi", 99).withSetting(kit, "shock_lsr", 4).changesFrom(kit, d)
-        assertEquals(listOf(Change("Fork air", 94, 99, "psi"), Change("Shock LSR", 6, 4, "clicks")), c)
-    }
-}
-
-/** The other builds: starting points from Amflow's shock tables and FOX's charts. */
-class OtherBikesTest {
-    private val cat = Catalog.parse(java.io.File("src/main/assets/suspension-catalog.json").readText())
-    private fun k(id: String) = cat.kit(id)
-    private fun Setup.v(kit: Kit, key: String) = get(kit.adj(key)!!)
-
-    @Test
-    fun every_bike_has_a_valid_default_setup() {
-        for (b in cat.bikes) {
-            val kit = cat.kit(b.id)
-            val d = defaultSetup(kit)
-            assertEquals(b.id, d.bike)
-            assertEquals(b.wheels.first(), d.wheel)
-            for (a in kit.adjs) a.max?.let { m -> assertTrue("${b.id} ${a.key}", d.get(a) in Setup.UNSET..m) }
-            for (fork in listOf(true, false)) {
-                val s = kit.part(fork).sag
-                assertTrue("${b.id} psi", d.psi(fork) in s.psiLo..s.psiHi)
-            }
-        }
+        assertEquals(listOf(Change("Fork air", 89, 99, "psi"), Change("Shock LSR", 6, 4, "clicks")), c)
     }
 
     @Test
-    fun pl_carbon_starts_from_amflow_and_fox() {
-        val kit = k("pl-carbon")
-        val s = baseline(kit, 180, "balanced", "29", null)
-        assertEquals(99, s.forkPsi)              // FOX 36 E-Bike+ column, 180-190 lb
-        assertEquals(7, s.v(kit, "fork_lsr"))    // FOX GRIP rebound, 180-190 lb
-        assertEquals("OPEN", s.forkLever)
-        assertEquals(160, s.shockPsi)            // Amflow PL Carbon table, 80 kg (180 lb = 81.6 kg)
-        assertEquals(7, s.v(kit, "shock_lsr"))   // FOX FLOAT rebound at 160-180 psi
-    }
-
-    @Test
-    fun px_carbon_pro_uses_amflow_pressure_and_no_mullet_bump() {
-        val kit = k("px-carbon-pro")
-        val s = baseline(kit, 180, "balanced", "mullet", null)
-        assertEquals(178, s.shockPsi)            // Amflow PX table, 80 kg; sold as a mullet, so no +5
-        assertEquals(99, s.forkPsi)
-    }
-
-    @Test
-    fun px_carbon_shock_starts_at_weight_in_psi() {
-        val kit = k("px-carbon")
-        val s = baseline(kit, 180, "balanced", "mullet", null)
-        assertEquals(180, s.shockPsi)            // FOX: weight in lb as psi
-        assertEquals(6, s.v(kit, "shock_lsr"))   // FLOAT X rebound at 180-200 psi
-    }
-
-    @Test
-    fun pr_carbon_rhythm_rebound_has_no_made_up_start() {
-        val kit = k("pr-carbon")
-        val s = baseline(kit, 180, "balanced", "mullet", null)
-        assertEquals(Setup.UNSET, s.v(kit, "shock_lsr"))
-        assertEquals("—", s.shown(kit.adj("shock_lsr")!!))
-        assertEquals(7, s.v(kit, "fork_lsr"))    // FOX AWL HD rebound, 180-190 lb
-        // Diagnose leaves an unknown dial alone
-        val out = SYMPTOMS.first { it.id == "bucking" }.apply(kit, s)
-        assertEquals(Setup.UNSET, out.v(kit, "shock_lsr"))
-    }
-
-    @Test
-    fun symptoms_only_show_for_dials_the_bike_has() {
-        val ids = SYMPTOMS.filter { it.fits(k("pl-carbon")) }.map { it.id }
-        assertEquals(listOf("bucking", "packing_down"), ids)
-    }
-
-    @Test
-    fun fork_lever_saves_and_loads() {
-        val kit = k("pl-carbon")
-        val s = defaultSetup(kit).withLever(true, "FIRM")
-        val back = parseSetup(s.toJson(kit), kit)
-        assertEquals("FIRM", back.forkLever)
-        assertEquals("pl-carbon", back.bike)
-    }
-}
-
-/** A different fork or shock fitted. */
-class SwapTest {
-    private val cat = Catalog.parse(java.io.File("src/main/assets/suspension-catalog.json").readText())
-
-    @Test
-    fun a_fitted_part_replaces_the_stock_one_and_is_saved() {
-        val kit = cat.kit("pl-carbon-pro", "fox38-factory-gripx2-2026", null)
-        assertEquals("fox38-factory-gripx2-2026", kit.fork.id)
-        assertEquals("fox-floatx-factory", kit.shock.id)
-        assertEquals("pl-carbon-pro|fox38-factory-gripx2-2026|fox-floatx-factory", kit.key)
-        val json = defaultSetup(kit).toJson(kit)
-        assertEquals("fox38-factory-gripx2-2026", json.getString("fork_part"))
-        assertTrue(!json.has("shock_part"))
-        assertEquals(kit.key, cat.kitOf(json).key)
-        assertEquals("pl-carbon-pro", cat.kit("pl-carbon-pro").key)
-    }
-
-    @Test
-    fun fox38_starts_from_its_own_chart() {
-        val kit = cat.kit("pl-carbon-pro", "fox38-factory-gripx2-2026", null)
-        val s = baseline(kit, 180, "balanced", "29", null)
-        assertEquals(106, s.forkPsi)                       // 38 E-Bike+ column, 180-190 lb
-        assertEquals(18, kit.adj("fork_lsc")!!.max)
-        assertEquals(10, s.get(kit.adj("fork_lsc")!!))
-        val k27 = cat.kit("pl-carbon-pro", "fox38-factory-gripx2-2027", null)
-        assertEquals(80, baseline(k27, 180, "balanced", "29", null).forkPsi)  // 2027 chart
+    fun a_shock_with_no_published_rebound_start_stays_unset() {
+        val k = cat.kit("fox-awlhd-rail", "fox-float-rhythm")
+        val s = baseline(k, 180, "balanced", "29", null)
+        assertEquals(Setup.UNSET, s.v(k, "shock_lsr"))
+        assertEquals("—", s.shown(k.adj("shock_lsr")!!))
+        assertEquals(7, s.v(k, "fork_lsr"))                  // FOX AWL HD rebound, 180-190 lb
+        assertEquals(Setup.UNSET, SYMPTOMS.first { it.id == "bucking" }.apply(k, s).v(k, "shock_lsr"))
     }
 
     @Test
     fun float_x2_starts_from_fox_table_by_pressure() {
-        val kit = cat.kit("px-carbon-pro", null, "fox-floatx2-2026")
-        val s = baseline(kit, 180, "balanced", "mullet", null)
-        assertEquals(178, s.shockPsi)                       // Amflow PX table still sets the air
-        fun v(k: String) = s.get(kit.adj(k)!!)
-        assertEquals(listOf(9, 5, 9, 4), listOf(v("shock_lsr"), v("shock_hsr"), v("shock_lsc"), v("shock_hsc")))  // 160-180 psi row
-        assertTrue(SYMPTOMS.all { it.fits(kit) })
-    }
-
-    @Test
-    fun an_unknown_part_id_falls_back_to_stock() {
-        assertEquals("fox36-factory-gripx2", cat.kit("pl-carbon-pro", "nope", null).fork.id)
+        val k = cat.kit(null, "fox-floatx2-2026")
+        val s = baseline(k, 170, "balanced", "29", null)
+        assertEquals(170, s.shockPsi)
+        assertEquals(listOf(9, 5, 9, 4), listOf(s.v(k, "shock_lsr"), s.v(k, "shock_hsr"), s.v(k, "shock_lsc"), s.v(k, "shock_hsc")))  // 160-180 psi row
     }
 }

@@ -3,8 +3,8 @@ package io.github.pr0zak.zuspen.suspension
 import org.json.JSONObject
 import kotlin.math.abs
 
-/** A bike with its fork and shock, resolved from the catalog. */
-data class Kit(val bike: Bike, val fork: Part, val shock: Part) {
+/** The fork and shock on one bike, from the catalog, at the bike's travel and stroke. */
+data class Kit(val fork: Part, val shock: Part) {
     /** Every click adjuster: the fork's, then the shock's. */
     val adjs: List<Adj> = fork.adjusters.map { Adj(true, it) } + shock.adjusters.map { Adj(false, it) }
 
@@ -15,28 +15,30 @@ data class Kit(val bike: Bike, val fork: Part, val shock: Part) {
     /** The other knob of a concentric pair, if any. */
     fun partner(a: Adj): Adj? = a.a.partner?.let { adj(a.fork, it) }
 
-    /** The bike's own parts, with no swap. */
-    val stock: Boolean get() = fork.id == bike.fork && shock.id == bike.shock
-
-    /** Where this kit's setup is kept among the other bikes: the bike id, plus the parts when one is swapped. */
-    val key: String get() = if (stock) bike.id else "${bike.id}|${fork.id}|${shock.id}"
-
-    /** The same parts as the PL Carbon Pro, whose built-in profiles were written for them. */
-    val stockFox: Boolean get() = fork.id == "fox36-factory-gripx2" && shock.id == "fox-floatx-factory"
+    /** Where this pair's setup is kept when the bike gets another fork or shock. */
+    val key: String get() = "${fork.id}|${shock.id}"
 }
+
+/** The rear wheel setups a rider can pick. */
+val WHEELS = listOf("29", "27.5", "mullet")
 
 /**
- * A bike with its stock parts, or with [forkId] / [shockId] fitted instead. An unknown or
- * missing bike is the catalog's first; an unknown part is the stock one.
+ * The fork [forkId] and shock [shockId], at [travel] mm of fork travel and [stroke] mm of shock
+ * stroke when given. An unknown or missing part is the catalog's default.
  */
-fun Catalog.kit(bikeId: String?, forkId: String? = null, shockId: String? = null): Kit {
-    val b = bike(bikeId) ?: defaultBike
-    return Kit(b, fork(forkId) ?: fork(b.fork)!!, shock(shockId) ?: shock(b.shock)!!)
-}
+fun Catalog.kit(forkId: String? = null, shockId: String? = null, travel: Double? = null, stroke: Double? = null): Kit =
+    Kit((fork(forkId) ?: defaultFork).sized(travel), (shock(shockId) ?: defaultShock).sized(stroke))
 
-/** The kit a saved setup (or one bike's entry in it) belongs to. */
-fun Catalog.kitOf(o: JSONObject): Kit =
-    kit(o.optString("bike").ifBlank { null }, o.optString("fork_part").ifBlank { null }, o.optString("shock_part").ifBlank { null })
+/** The kit a saved setup (or one bike's entry in it) belongs to; a setup saved by bike model uses that model's parts. */
+fun Catalog.kitOf(o: JSONObject): Kit {
+    val legacy = Catalog.LEGACY_BIKES[o.optString("bike")]
+    fun mm(k: String) = o.optDouble(k).takeIf { !it.isNaN() && it > 0 }
+    return kit(
+        o.optString("fork_part").ifBlank { null } ?: legacy?.first,
+        o.optString("shock_part").ifBlank { null } ?: legacy?.second,
+        mm("fork_travel_mm"), mm("shock_stroke_mm"),
+    )
+}
 
 /** One click adjuster on one part. [key] ("fork_hsc") is how Ask AI and the setup JSON name it. */
 data class Adj(val fork: Boolean, val a: Adjuster) {
@@ -53,7 +55,6 @@ data class Adj(val fork: Boolean, val a: Adjuster) {
  * position and [forkLever] the fork's, when the part has one.
  */
 data class Setup(
-    val bike: String,
     val weightLbs: Int = 180,
     val style: String = "balanced",
     val wheel: String = "29",
@@ -62,6 +63,8 @@ data class Setup(
     val clicks: Map<String, Int>,
     val lever: String? = null,
     val forkLever: String? = null,
+    /** An e-bike: starting fork pressure from the maker's e-bike column. */
+    val ebike: Boolean = false,
 ) {
     fun lever(fork: Boolean): String? = if (fork) forkLever else lever
     fun withLever(fork: Boolean, v: String): Setup = if (fork) copy(forkLever = v) else copy(lever = v)
@@ -109,10 +112,9 @@ data class Setup(
     }
 
     fun toJson(kit: Kit): JSONObject = JSONObject().apply {
-        put("bike", bike)
-        if (kit.fork.id != kit.bike.fork) put("fork_part", kit.fork.id)
-        if (kit.shock.id != kit.bike.shock) put("shock_part", kit.shock.id)
-        put("weight_lbs", weightLbs); put("style", style); put("wheel", wheel)
+        put("fork_part", kit.fork.id); put("shock_part", kit.shock.id)
+        put("fork_travel_mm", kit.fork.sag.strokeMm); put("shock_stroke_mm", kit.shock.sag.strokeMm)
+        put("weight_lbs", weightLbs); put("style", style); put("wheel", wheel); put("ebike", ebike)
         for (fork in listOf(true, false)) {
             val o = JSONObject().put("psi", psi(fork))
             kit.adjs.filter { it.fork == fork }.forEach { o.put(it.a.id, get(it)) }
@@ -126,7 +128,7 @@ data class Change(val label: String, val from: Int, val to: Int, val unit: Strin
 
 /** A new setup for [kit]: the parts' catalog defaults, or the baseline for 180 lb where they give none. */
 fun defaultSetup(kit: Kit): Setup {
-    val base = baseline(kit, 180, "balanced", kit.bike.wheels.first(), null)
+    val base = baseline(kit, 180, "balanced", WHEELS.first(), null)
     val clicks = kit.adjs.associate { a -> a.key to (kit.part(a.fork).default[a.a.id] ?: base.get(a)) }
     return base.copy(
         forkPsi = kit.fork.default["psi"] ?: base.forkPsi,
@@ -146,10 +148,10 @@ fun parseSetup(o: JSONObject, kit: Kit, d: Setup = defaultSetup(kit)): Setup {
         a.key to (if (src != null && src.has(a.a.id) && !src.isNull(a.a.id)) src.optInt(a.a.id, d.get(a)) else d.get(a))
     }
     return Setup(
-        bike = kit.bike.id,
         weightLbs = o.optInt("weight_lbs", d.weightLbs),
         style = o.optString("style", d.style),
-        wheel = o.optString("wheel", d.wheel).takeIf { it in kit.bike.wheels } ?: d.wheel,
+        wheel = o.optString("wheel", d.wheel).takeIf { it in WHEELS } ?: d.wheel,
+        ebike = o.optBoolean("ebike", d.ebike),
         forkPsi = f?.optInt("psi", d.forkPsi) ?: d.forkPsi,
         shockPsi = s?.optInt("psi", d.shockPsi) ?: d.shockPsi,
         clicks = clicks,
@@ -159,23 +161,17 @@ fun parseSetup(o: JSONObject, kit: Kit, d: Setup = defaultSetup(kit)): Setup {
 }
 
 /**
- * Starting point from rider weight, riding style and wheel setup.
+ * Starting point from rider weight, riding style and, for an [ebike], the maker's e-bike column.
  *
- * Air: Amflow's shock table for the bike (nearest weight), else the part's chart,
- * else FOX's rule of weight in lb as psi, else the catalog default. Clicks: the
- * chart's row, FOX's table by air pressure, the maker's start, the default, or as
- * in [current]. Then the riding style's offsets, and 5 psi more in the shock for
- * a mullet on a bike sold with 29" wheels.
+ * Air: the part's chart, else FOX's rule of weight in lb as psi, else the catalog
+ * default. Clicks: the chart's row, FOX's table by air pressure, the maker's start,
+ * the default, or as in [current]. Then the riding style's offsets.
  */
-fun baseline(kit: Kit, weight: Int, style: String, wheel: String, current: Setup?): Setup {
+fun baseline(kit: Kit, weight: Int, style: String, wheel: String, current: Setup?, ebike: Boolean = current?.ebike ?: false): Setup {
     fun side(fork: Boolean) = if (fork) "fork" else "shock"
     fun psiFor(fork: Boolean): Int {
         val part = kit.part(fork)
-        if (!fork && kit.bike.shockPsiKg.isNotEmpty()) {
-            val kg = weight / 2.20462
-            return kit.bike.shockPsiKg.minByOrNull { kotlin.math.abs(it.first - kg) }!!.second
-        }
-        part.chartRow(weight)?.let { return it.psi }
+        part.chartRow(weight)?.let { return if (ebike) it.psiEbike ?: it.psi else it.psi }
         if (part.psiRule == "weight") return weight
         return part.default["psi"] ?: current?.psi(fork) ?: part.sag.psiLo
     }
@@ -198,7 +194,6 @@ fun baseline(kit: Kit, weight: Int, style: String, wheel: String, current: Setup
         val v = clicks[a.key]?.takeIf { it >= 0 } ?: return
         clicks[a.key] = (v + d).coerceIn(0, a.max ?: 99)
     }
-    if (wheel == "mullet" && kit.bike.wheels.first() != "mullet") sPsi += 5
     when (style) {
         "plush" -> { fPsi -= 4; sPsi -= 8; bump(true, "lsc", 2); bump(true, "hsc", 1); bump(false, "lsc", 2) }
         "enduro" -> { fPsi += 4; sPsi += 8; bump(true, "lsc", -2); bump(true, "hsc", -1); bump(false, "lsc", -2) }
@@ -208,7 +203,7 @@ fun baseline(kit: Kit, weight: Int, style: String, wheel: String, current: Setup
     fPsi = fPsi.coerceIn(kit.fork.sag.psiLo, maxOf(kit.fork.sag.psiLo, kit.fork.sag.psiHi))
     sPsi = sPsi.coerceIn(kit.shock.sag.psiLo, maxOf(kit.shock.sag.psiLo, kit.shock.sag.psiHi))
     return Setup(
-        bike = kit.bike.id, weightLbs = weight, style = style, wheel = wheel,
+        weightLbs = weight, style = style, wheel = wheel, ebike = ebike,
         forkPsi = fPsi, shockPsi = sPsi,
         clicks = kit.adjs.associate { a -> a.key to (clicks[a.key] ?: current?.get(a) ?: Setup.UNSET) },
         lever = kit.shock.lever?.positions?.first(),
@@ -283,10 +278,6 @@ val SYMPTOMS = listOf(
     },
     Symptom("poor_traction", "Rear tire skips and loses grip on loose climbs",
         "The rear is too stiff to follow loose rock and roots.", listOf(Step(false, "lsr", 1), Step(false, "lsc", 1))) { _, t ->
-        "Turn ${t(Step(false, "lsr", 1))} and ${t(Step(false, "lsc", 1))}, so the tire can trace the ground under motor torque."
-    },
-    Symptom("motor_squat", "Front wanders or lifts on steep climbs (120 Nm boost)",
-        "Motor torque squats the rear suspension.", listOf(Step(false, "lsc", -2))) { _, t ->
-        "Turn ${t(Step(false, "lsc", -2))} to hold the seat angle without losing grip."
+        "Turn ${t(Step(false, "lsr", 1))} and ${t(Step(false, "lsc", 1))}, so the tire can follow the ground."
     },
 )

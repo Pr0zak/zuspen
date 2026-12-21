@@ -10,7 +10,7 @@ import org.junit.Test
 
 /** The clamping rules that keep suggestions inside each adjuster's range. */
 class AskAiTest {
-    private val kit = Catalog.parse(File("src/main/assets/suspension-catalog.json").readText()).kit(null)
+    private val kit = Catalog.parse(File("src/main/assets/suspension-catalog.json").readText()).kit()
     private val setup = JSONObject("""{"fork":{"psi":90,"hsc":4,"lsc":8,"hsr":4,"lsr":8},"shock":{"psi":200,"lsc":5,"lsr":7}}""")
 
     private fun ch(setting: String, to: Any) = JSONObject().put("setting", setting).put("to", to).put("why", "w")
@@ -40,5 +40,7 @@ class AskAiTest {
         assertTrue(p.contains("- shock_psi: air pressure, 100-320 psi, set in 5 psi steps."))
         assertTrue(p.contains("- shock_lsr: 0-14 clicks."))
         assertTrue(p.contains("shock's climb switch (OPEN/FIRM) is set while riding"))
+        assertTrue(p.contains("Shock: FOX Float X Factory EVOL (55 mm stroke)"))
+        assertTrue(!p.contains("Avinox") && !p.contains("e-MTB"))
     }
 }

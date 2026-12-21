@@ -61,7 +61,7 @@ object AskAi {
             val p = kit.part(fork)
             val side = if (fork) "fork" else "shock"
             val head = if (fork) "Fork: ${p.name}${p.travelMm?.let { ", $it mm travel" } ?: ""}, air spring. Target sag about ${p.sag.targetPct}%."
-                else "Shock: ${p.name}${kit.bike.shockSize?.let { ", $it mm" } ?: ""} (${p.sag.strokeMm} mm stroke). Target sag about ${p.sag.targetPct}%."
+                else "Shock: ${p.name} (${mmText(p.sag.strokeMm)} mm stroke). Target sag about ${p.sag.targetPct}%."
             val psi = specs.getValue("${side}_psi")
             val lines = mutableListOf(head, "- ${side}_psi: air pressure, ${psi.lo}-${psi.hi} psi, set in ${psi.step} psi steps.")
             kit.adjs.filter { it.fork == fork }.forEach { a ->
@@ -71,10 +71,7 @@ object AskAi {
             p.lever?.let { l -> lines += "- The ${side}'s ${l.label.lowercase()} (${l.positions.joinToString("/")}) is set while riding; never change it." }
             return lines.joinToString("\n")
         }
-        val wheels = if ("mullet" in kit.bike.wheels) "29\" wheels stock (a 27.5\" rear \"mullet\" is possible)" else "29\" wheels"
-        return """You are a mountain-bike suspension tuner helping one rider set up their e-MTB. The rider describes how they want the bike to feel; you suggest a few concrete changes to the settings below and explain each in plain words.
-
-The bike: ${kit.bike.name}, a full-power e-MTB (DJI Avinox motor, up to 120 Nm in boost), $wheels${kit.bike.rearTravelMm?.let { ", $it mm rear travel" } ?: ""}.
+        return """You are a mountain-bike suspension tuner helping one rider set up their bike. The rider describes how they want the bike to feel; you suggest a few concrete changes to the settings below and explain each in plain words. The rider's message says whether it is an e-bike and which wheels it has.
 
 ${part(true)}
 
@@ -270,10 +267,11 @@ How to tune:
         // Every value is cut short: the setup may come from the dashboard, and only
         // numbers and short words belong here.
         fun v(o: JSONObject, k: String): String = if (o.has(k) && !o.isNull(k)) o.get(k).toString().take(24) else "None"
-        val wheel = if (setup.optString("wheel") == "mullet") "27.5 in mullet" else "29 in"
+        val wheel = when (setup.optString("wheel")) { "mullet" -> "mullet (29 in front, 27.5 in rear)"; "27.5" -> "27.5 in"; else -> "29 in" }
+        val ebike = if (setup.optBoolean("ebike")) " It is an e-bike." else ""
         fun dials(fork: Boolean, o: JSONObject) = kit.adjs.filter { it.fork == fork }.joinToString(", ") { a -> "${a.a.short} ${v(o, a.a.id)}${a.max?.let { "/$it" } ?: ""}" }
         val lines = mutableListOf(
-            "Rider weight with gear: ${v(setup, "weight_lbs")} lb. Riding style: ${v(setup, "style")}. Rear wheel: $wheel.",
+            "Rider weight with gear: ${v(setup, "weight_lbs")} lb. Riding style: ${v(setup, "style")}. Wheels: $wheel.$ebike",
             "Fork now: ${v(f, "psi")} psi, ${dials(true, f)}" +
                 (kit.fork.lever?.let { l -> ", ${l.label.lowercase()} ${if (f.has("lever") && !f.isNull("lever")) v(f, "lever") else l.positions.first()}" } ?: "") + ".",
             "Shock now: ${v(s, "psi")} psi, ${dials(false, s)}" +
@@ -288,8 +286,8 @@ How to tune:
             val atPsi = v(r, "psi")
             val nowPsi = (if (side == "fork") f else s).let { v(it, "psi").takeIf { p -> p != "None" } }
             val stale = atPsi != "None" && nowPsi != null && atPsi != nowPsi
-            val mmText = if (mm == Math.floor(mm)) mm.toLong().toString() else mm.toString()
-            lines += "$label sag: $mmText mm of $stroke mm = ${"%.1f".format(java.util.Locale.ROOT, pct)}%, measured at $atPsi psi" +
+            val mmStr = mmText(mm)
+            lines += "$label sag: $mmStr mm of ${mmText(stroke)} mm = ${"%.1f".format(java.util.Locale.ROOT, pct)}%, measured at $atPsi psi" +
                 (r.optString("at").take(32).takeIf { it.isNotBlank() && it != "null" }?.let { " on $it" } ?: "") +
                 (if (stale) " (stale: air is now $nowPsi psi)." else ".")
         }
@@ -310,3 +308,6 @@ How to tune:
         sp.edit().putString("ai_used_day", today).putInt("ai_used", n + 1).commit()
     }
 }
+
+/** "55" or "52.5": millimetres without a trailing ".0". */
+internal fun mmText(mm: Double): String = if (mm == Math.floor(mm)) mm.toLong().toString() else mm.toString()

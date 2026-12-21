@@ -4,24 +4,36 @@ import android.content.Context
 import org.json.JSONObject
 
 /**
- * The bikes, forks and shocks the Suspension screen knows, from
- * `assets/suspension-catalog.json`.
+ * The forks and shocks Zuspen knows, from `assets/suspension-catalog.json`.
  *
  * Click counts are clicks out from fully closed. An adjuster's [Adjuster.max]
  * is null when the maker does not publish how many clicks it has; a part's
  * [Part.chart] is empty when there is no sourced pressure chart.
  */
-data class Catalog(val bikes: List<Bike>, val forks: List<Part>, val shocks: List<Part>) {
+data class Catalog(val forks: List<Part>, val shocks: List<Part>) {
 
-    fun bike(id: String?): Bike? = bikes.firstOrNull { it.id == id }
     fun fork(id: String?): Part? = forks.firstOrNull { it.id == id }
     fun shock(id: String?): Part? = shocks.firstOrNull { it.id == id }
 
-    /** The bike setups saved before the catalog existed belong to this build. */
-    val defaultBike: Bike get() = bikes.first()
+    /** The parts a new bike starts with. */
+    val defaultFork: Part get() = forks.first()
+    val defaultShock: Part get() = shocks.first()
 
     companion object {
         const val ASSET = "suspension-catalog.json"
+
+        /**
+         * The bikes the app knew before it chose parts first, with their stock fork and shock,
+         * so a setup saved then still loads with the right parts.
+         */
+        val LEGACY_BIKES = mapOf(
+            "pl-carbon-pro" to ("fox36-factory-gripx2" to "fox-floatx-factory"),
+            "pl-carbon" to ("fox36-performance-grip" to "fox-float-performance"),
+            "px-carbon-pro" to ("fox36-factory-gripx2" to "fox-floatx-factory"),
+            "px-carbon" to ("fox36-performance-grip" to "fox-floatx-performance"),
+            "pr-carbon-pro" to ("fox36-performance-grip" to "fox-floatx-performance"),
+            "pr-carbon" to ("fox-awlhd-rail" to "fox-float-rhythm"),
+        )
 
         @Volatile private var cached: Catalog? = null
 
@@ -31,58 +43,19 @@ data class Catalog(val bikes: List<Bike>, val forks: List<Part>, val shocks: Lis
 
         fun parse(text: String): Catalog {
             val o = JSONObject(text)
-            val bikes = o.getJSONArray("bikes").let { a -> (0 until a.length()).map { Bike.parse(a.getJSONObject(it)) } }
             val forks = o.getJSONArray("forks").let { a -> (0 until a.length()).map { Part.parse(a.getJSONObject(it), fork = true) } }
             val shocks = o.getJSONArray("shocks").let { a -> (0 until a.length()).map { Part.parse(a.getJSONObject(it), fork = false) } }
-            val c = Catalog(bikes, forks, shocks)
-            require(bikes.isNotEmpty()) { "catalog has no bikes" }
-            for (b in bikes) {
-                require(c.fork(b.fork) != null) { "${b.id}: unknown fork ${b.fork}" }
-                require(c.shock(b.shock) != null) { "${b.id}: unknown shock ${b.shock}" }
-            }
-            return c
+            require(forks.isNotEmpty() && shocks.isNotEmpty()) { "catalog needs a fork and a shock" }
+            require(forks.map { it.id }.toSet().size == forks.size && shocks.map { it.id }.toSet().size == shocks.size) { "part ids repeat" }
+            return Catalog(forks, shocks)
         }
-    }
-}
-
-data class Bike(
-    val id: String,
-    val name: String,
-    val fork: String,
-    val shock: String,
-    val rearTravelMm: Int?,
-    val shockSize: String?,
-    /** Rear wheel setups; the first is how the bike is sold. */
-    val wheels: List<String>,
-    /** "full": every setting sourced; "partial": some are not published. */
-    val status: String,
-    /** What is not published, for a partial build. */
-    val missing: String?,
-    /** Amflow's starting shock pressure by total weight: (kg, psi); the nearest row is used. Empty when Amflow gives none. */
-    val shockPsiKg: List<Pair<Int, Int>>,
-    /** What Amflow and owners report about fitting a swap part, by part id. */
-    val fitNotes: Map<String, String>,
-) {
-    companion object {
-        fun parse(o: JSONObject) = Bike(
-            id = o.getString("id"),
-            name = o.getString("name"),
-            fork = o.getString("fork"),
-            shock = o.getString("shock"),
-            rearTravelMm = o.optInt("rear_travel_mm", 0).takeIf { it > 0 },
-            shockSize = o.optString("shock_size").ifBlank { null },
-            wheels = o.optJSONArray("wheels")?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: listOf("29"),
-            status = o.optString("status", "partial"),
-            missing = o.optString("missing").ifBlank { null },
-            fitNotes = o.optJSONObject("fit_notes")?.let { d -> d.keys().asSequence().associateWith { d.getString(it) } } ?: emptyMap(),
-            shockPsiKg = o.optJSONArray("shock_psi_kg")?.let { a -> (0 until a.length()).map { a.getJSONArray(it).let { r -> r.getInt(0) to r.getInt(1) } } } ?: emptyList(),
-        )
     }
 }
 
 data class Sag(
     val targetPct: Double,
-    val strokeMm: Int,
+    /** Fork travel or shock stroke, in mm. */
+    val strokeMm: Double,
     val psiStep: Int,
     val psiLo: Int,
     val psiHi: Int,
@@ -121,8 +94,11 @@ data class LayoutRow(val note: String?, val tiles: List<Tile>)
 /** FOX's starting clicks for an air pressure from [lo] (inclusive) to [hi] psi. */
 data class PsiRow(val lo: Int, val hi: Int, val clicks: Map<String, Int>)
 
-/** One row of a pressure chart: rider weight from [min] (inclusive) to [max] lb, and the values to start from. */
-data class ChartRow(val min: Int, val max: Int, val psi: Int, val clicks: Map<String, Int>)
+/**
+ * One row of a pressure chart: rider weight from [min] (inclusive) to [max] lb, and the values to start from.
+ * [psiEbike] is the maker's e-bike column, when it prints one.
+ */
+data class ChartRow(val min: Int, val max: Int, val psi: Int, val clicks: Map<String, Int>, val psiEbike: Int? = null)
 
 data class Part(
     val id: String,
@@ -147,9 +123,17 @@ data class Part(
     val reboundByPsi: List<PsiRow>,
     /** "weight": FOX's starting pressure is the rider's weight in lb as psi. */
     val psiRule: String?,
-    /** A part riders fit in place of the stock one. */
-    val swap: Boolean,
+    /** Travel (fork) or stroke (shock) the part comes in, mm; the first is the catalog's default. */
+    val sizes: List<Double>,
+    /** A short note shown with the part, e.g. how its starting values were chosen. */
+    val note: String? = null,
 ) {
+    /** This part at [mm] of fork travel or shock stroke; null keeps the catalog's. */
+    fun sized(mm: Double?): Part {
+        if (mm == null || mm <= 0 || mm == sag.strokeMm) return this
+        return copy(sag = sag.copy(strokeMm = mm), travelMm = if (fork) mm.toInt() else travelMm)
+    }
+
     /** The starting clicks for an air pressure, if the part has such a table. */
     fun byPsi(psi: Int): Map<String, Int>? = reboundByPsi.firstOrNull { psi >= it.lo && psi < it.hi }?.clicks
 
@@ -180,8 +164,8 @@ data class Part(
             val chart = o.optJSONArray("chart")?.let { a ->
                 (0 until a.length()).map { i ->
                     val r = a.getJSONObject(i)
-                    val clicks = r.keys().asSequence().filter { it !in setOf("min", "max", "psi") }.associateWith { r.getInt(it) }
-                    ChartRow(r.getInt("min"), r.getInt("max"), r.getInt("psi"), clicks)
+                    val clicks = r.keys().asSequence().filter { it !in setOf("min", "max", "psi", "psi_ebike") }.associateWith { r.getInt(it) }
+                    ChartRow(r.getInt("min"), r.getInt("max"), r.getInt("psi"), clicks, if (r.has("psi_ebike")) r.getInt("psi_ebike") else null)
                 }
             } ?: emptyList()
             val ids = adj.map { it.id }
@@ -219,7 +203,7 @@ data class Part(
             return Part(
                 id = o.getString("id"), fork = fork, name = o.getString("name"), short = o.optString("short").ifBlank { o.getString("name") },
                 travelMm = o.optInt("travel_mm", 0).takeIf { it > 0 },
-                sag = Sag(s.getDouble("target_pct"), s.getInt("stroke_mm"), s.getInt("psi_step"), s.getInt("psi_lo"), s.getInt("psi_hi"),
+                sag = Sag(s.getDouble("target_pct"), s.getDouble("stroke_mm"), s.getInt("psi_step"), s.getInt("psi_lo"), s.getInt("psi_hi"),
                     s.getDouble("mm_step"), s.getString("what"), s.getString("how")),
                 airLabel = o.optString("air_label", "Air"),
                 airWhere = o.optString("air_where").ifBlank { "Air valve" },
@@ -233,7 +217,9 @@ data class Part(
                 tips = tips,
                 reboundByPsi = byPsi,
                 psiRule = o.optString("psi_rule").ifBlank { null },
-                swap = o.optBoolean("swap", false),
+                sizes = o.optJSONArray("sizes")?.let { a -> (0 until a.length()).map { a.getDouble(it) } }
+                    ?: listOf(s.getDouble("stroke_mm")),
+                note = o.optString("note").ifBlank { null },
             )
         }
     }

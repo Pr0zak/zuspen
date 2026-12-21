@@ -91,6 +91,9 @@ import io.github.pr0zak.zuspen.suspension.Adj
 import io.github.pr0zak.zuspen.suspension.Catalog
 import io.github.pr0zak.zuspen.suspension.Change
 import io.github.pr0zak.zuspen.suspension.Kit
+import io.github.pr0zak.zuspen.suspension.WHEELS
+import io.github.pr0zak.zuspen.suspension.Part
+import io.github.pr0zak.zuspen.ai.mmText
 import io.github.pr0zak.zuspen.suspension.SYMPTOMS
 import io.github.pr0zak.zuspen.suspension.Sag
 import io.github.pr0zak.zuspen.suspension.Setup
@@ -123,20 +126,6 @@ private data class Profile(val name: String, val setup: Setup)
 private fun hueOf(name: String): DialHue = when (name) { "blue" -> DialHue.Blue; "red" -> DialHue.Red; else -> DialHue.Black }
 private val Adj.hue: DialHue get() = hueOf(a.hue)
 
-/** The profiles a new phone starts with. The PL Carbon Pro's parts have three written for them. */
-private fun defaultProfiles(kit: Kit): List<Profile> {
-    val d = defaultSetup(kit)
-    if (!kit.stockFox) return listOf(Profile("Standard", d))
-    fun fox(style: String, fPsi: Int, hsc: Int, lsc: Int, hsr: Int, lsr: Int, sPsi: Int, sLsc: Int, sLsr: Int) = d.copy(
-        style = style, forkPsi = fPsi, shockPsi = sPsi,
-        clicks = mapOf("fork_hsc" to hsc, "fork_lsc" to lsc, "fork_hsr" to hsr, "fork_lsr" to lsr, "shock_lsc" to sLsc, "shock_lsr" to sLsr),
-    )
-    return listOf(
-        Profile("Standard Trail (29\")", d),
-        Profile("Whistler Bike Park", fox("park", 101, 3, 7, 3, 5, 210, 3, 5)),
-        Profile("Wet Roots & Mud", fox("plush", 90, 6, 12, 5, 7, 187, 7, 7)),
-    )
-}
 
 /** "5/10/4/6" for one part's dials, in catalog order. */
 private fun Setup.dialsText(kit: Kit, fork: Boolean): String = kit.adjs.filter { it.fork == fork }.joinToString("/") { shown(it) }
@@ -276,14 +265,14 @@ fun SuspensionScreen(onBack: (() -> Unit)? = null) {
     val snackbar = remember { SnackbarHostState() }
 
     val catalog = remember { Catalog.load(context) }
-    var kit by remember { mutableStateOf(catalog.kit(null)) }
+    var kit by remember { mutableStateOf(catalog.kit()) }
     var setup by remember { mutableStateOf(defaultSetup(kit)) }
-    var profiles by remember { mutableStateOf(defaultProfiles(kit)) }
-    var activeName by remember { mutableStateOf(profiles.first().name) }
+    var profiles by remember { mutableStateOf(emptyList<Profile>()) }
+    var activeName by remember { mutableStateOf(NO_PROFILE) }
     // The setups of the other bikes picked on this phone, by bike id, kept as saved.
     var otherBikes by remember { mutableStateOf(JSONObject()) }
     // The rider's bikes. The active one's state is in the variables above; the others as saved.
-    var garage by remember { mutableStateOf(listOf(GarageBike("b1", kit.bike.name))) }
+    var garage by remember { mutableStateOf(listOf(GarageBike("b1", FIRST_BIKE))) }
     var bikeId by remember { mutableStateOf("b1") }
     var stored by remember { mutableStateOf(mapOf<String, JSONObject>()) }
     var addBikeDialog by remember { mutableStateOf(false) }
@@ -318,10 +307,10 @@ fun SuspensionScreen(onBack: (() -> Unit)? = null) {
             val p = arr?.optJSONObject(i) ?: return@mapNotNull null
             Profile(p.optString("name", "Profile ${i + 1}"), parseSetup(p, kit))
         }
-        profiles = read.ifEmpty { defaultProfiles(kit) }
+        profiles = read
         val act = obj.optString("active_profile", "")
         activeName = when {
-            act.isBlank() -> profiles.first().name
+            act.isBlank() -> profiles.firstOrNull()?.name ?: NO_PROFILE
             act == NO_PROFILE || act == "Working Setup" -> NO_PROFILE
             else -> act
         }
@@ -331,8 +320,8 @@ fun SuspensionScreen(onBack: (() -> Unit)? = null) {
     fun startFresh(k: Kit) {
         val w = setup.weightLbs
         kit = k
-        profiles = defaultProfiles(k)
-        setup = baseline(k, w, defaultSetup(k).style, k.bike.wheels.first(), defaultSetup(k))
+        profiles = emptyList()
+        setup = baseline(k, w, defaultSetup(k).style, WHEELS.first(), defaultSetup(k))
         activeName = NO_PROFILE
         sag = emptyMap()
         otherBikes = JSONObject()
@@ -343,7 +332,7 @@ fun SuspensionScreen(onBack: (() -> Unit)? = null) {
         val arr = obj.optJSONArray("garage")
         if (arr == null) {
             applyJson(obj)
-            garage = listOf(GarageBike("b1", kit.bike.name))
+            garage = listOf(GarageBike("b1", FIRST_BIKE))
             bikeId = "b1"
             stored = emptyMap()
             return
@@ -406,16 +395,16 @@ fun SuspensionScreen(onBack: (() -> Unit)? = null) {
         stored = keep - id
         bikeId = id
         leaveBike()
-        if (saved != null) applyJson(saved) else startFresh(catalog.kit(null))
+        if (saved != null) applyJson(saved) else startFresh(catalog.kit())
     }
 
-    fun addBike(name: String, model: String) {
+    fun addBike(name: String, forkId: String, shockId: String) {
         val id = "b" + java.util.UUID.randomUUID().toString().take(8)
         stored = stored + (bikeId to payloadJson())
         garage = garage + GarageBike(id, uniqueName(name, garage.map { it.name }))
         bikeId = id
         leaveBike()
-        startFresh(catalog.kit(model))
+        startFresh(catalog.kit(forkId, shockId))
     }
 
     /** Renames the active bike; returns the name used (with a number added when taken). */
@@ -434,21 +423,21 @@ fun SuspensionScreen(onBack: (() -> Unit)? = null) {
         stored = stored - next.id
         bikeId = next.id
         leaveBike()
-        if (saved != null) applyJson(saved) else startFresh(catalog.kit(null))
+        if (saved != null) applyJson(saved) else startFresh(catalog.kit())
     }
 
     /**
-     * Switches to [k] (another bike, or a fork or shock fitted): this setup is kept, and the
-     * other one comes back as it was, or starts from its defaults.
+     * Fits [k] on this bike (another fork or shock, or another travel or stroke). A new fork or
+     * shock: this pair's setup is kept, and the other pair comes back as it was, or starts from
+     * its defaults with the part that stayed keeping its settings.
      */
     fun pickKit(k: Kit) {
-        if (k.key == kit.key) return
+        if (k.key == kit.key) {
+            kit = k // travel or stroke only
+            return
+        }
         val prev = kit
         leaveBike()
-        // A bike still named after its model takes the new model's name.
-        if (k.bike.id != prev.bike.id) garage.firstOrNull { it.id == bikeId }?.takeIf { it.name == prev.bike.name }?.let {
-            renameBike(k.bike.name)
-        }
         val keep = JSONObject(otherBikes.toString()).put(kit.key, bikeJson())
         val saved = keep.optJSONObject(k.key)
         keep.remove(k.key)
@@ -456,11 +445,10 @@ fun SuspensionScreen(onBack: (() -> Unit)? = null) {
             applyJson(saved.put("other_bikes", keep))
         } else {
             kit = k
-            profiles = defaultProfiles(k)
-            val sameBike = k.bike.id == prev.bike.id
-            var fresh = baseline(k, setup.weightLbs, setup.style, if (sameBike) setup.wheel else k.bike.wheels.first(), defaultSetup(k))
-            // A fork or shock swapped on the same bike: the other part keeps its settings.
-            if (sameBike) for (fork in listOf(true, false)) {
+            profiles = emptyList()
+            var fresh = baseline(k, setup.weightLbs, setup.style, setup.wheel, defaultSetup(k), setup.ebike)
+            // The part that stayed keeps its settings.
+            for (fork in listOf(true, false)) {
                 if (k.part(fork).id != prev.part(fork).id) continue
                 val side = if (fork) "fork_" else "shock_"
                 fresh = fresh.copy(clicks = fresh.clicks + setup.clicks.filterKeys { it.startsWith(side) })
@@ -508,7 +496,7 @@ fun SuspensionScreen(onBack: (() -> Unit)? = null) {
     val c = Avx.c
     Scaffold(
         topBar = {
-            Bar("Zuspen", "${kit.fork.short} fork · ${kit.shock.short} shock · clicks out from closed", onBack) {
+            Bar("Zuspen", "Clicks counted out from closed", onBack) {
                 ThemeMenu()
             }
         },
@@ -579,7 +567,7 @@ fun SuspensionScreen(onBack: (() -> Unit)? = null) {
                     Text("Rider and bike", style = AvxType.num(19, FontWeight.Bold), color = c.ink, modifier = Modifier.weight(1f))
                     Num("${Units.weight(setup.weightLbs)}", 20, unit = Units.weightUnit)
                 }
-                Text("${styleName(setup.style)} · ${if (setup.wheel == "mullet") "27.5\" mullet" else "${setup.wheel}\""}${if (setup.wheel == kit.bike.wheels.first()) " (stock)" else ""}", fontSize = 13.sp, color = c.ink2)
+                Text("${styleName(setup.style)} · ${wheelName(setup.wheel)}${if (setup.ebike) " · E-bike" else ""}", fontSize = 13.sp, color = c.ink2)
                 Spacer(Modifier.height(8.dp))
                 Lbl("Suggested start")
                 Text(
@@ -643,7 +631,7 @@ fun SuspensionScreen(onBack: (() -> Unit)? = null) {
                     is SheetKind.Air -> AirSheet(kit, current.fork, setup, active, onChange = { setup = it }, onDone = { sheet = null })
                     SheetKind.Rider -> RiderSheet(kit, setup, onChange = { setup = it }, onDone = { sheet = null })
                     SheetKind.Bike -> BikeSheet(
-                        catalog, kit, garage.firstOrNull { it.id == bikeId }?.name ?: kit.bike.name, canDelete = garage.size > 1,
+                        catalog, kit, garage.firstOrNull { it.id == bikeId }?.name ?: FIRST_BIKE, canDelete = garage.size > 1,
                         onRename = { renameBike(it) },
                         onDelete = { deleteBike(); sheet = null },
                     ) { pickKit(it); sheet = null }
@@ -750,8 +738,8 @@ fun SuspensionScreen(onBack: (() -> Unit)? = null) {
 
     if (showCompare) CompareDialog(kit, setup, profiles) { showCompare = false }
 
-    if (addBikeDialog) AddBikeDialog(catalog, kit.bike.id, onDismiss = { addBikeDialog = false }) { name, model ->
-        addBike(name, model)
+    if (addBikeDialog) AddBikeDialog(catalog, kit, onDismiss = { addBikeDialog = false }) { name, forkId, shockId ->
+        addBike(name, forkId, shockId)
         addBikeDialog = false
     }
 }
@@ -792,10 +780,25 @@ private fun SwitchChip(label: String, on: Boolean?, icon: ImageVector?, onClick:
 }
 
 @Composable
-private fun AddBikeDialog(catalog: Catalog, current: String, onDismiss: () -> Unit, onAdd: (String, String) -> Unit) {
+private fun AddBikeDialog(catalog: Catalog, current: Kit, onDismiss: () -> Unit, onAdd: (String, String, String) -> Unit) {
     var name by remember { mutableStateOf("") }
-    var model by remember { mutableStateOf(current) }
+    var forkId by remember { mutableStateOf(current.fork.id) }
+    var shockId by remember { mutableStateOf(current.shock.id) }
     val c = Avx.c
+    @Composable
+    fun radios(parts: List<Part>, picked: String, onPick: (String) -> Unit) = Column(Modifier.selectableGroup()) {
+        parts.forEach { p ->
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 48.dp).selectable(selected = p.id == picked, role = Role.RadioButton) { onPick(p.id) }
+                    .padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                RadioButton(selected = p.id == picked, onClick = null)
+                Spacer(Modifier.width(8.dp))
+                Text(p.name, color = c.ink)
+            }
+        }
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Add a bike") },
@@ -804,28 +807,24 @@ private fun AddBikeDialog(catalog: Catalog, current: String, onDismiss: () -> Un
                 OutlinedTextField(name, { name = it }, singleLine = true, label = { Text("Name") },
                     placeholder = { Text("e.g. Trail bike") }, modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(10.dp))
-                Lbl("Model")
-                Column(Modifier.selectableGroup()) { catalog.bikes.forEach { b ->
-                    Row(
-                        Modifier.fillMaxWidth().heightIn(min = 48.dp).selectable(selected = b.id == model, role = Role.RadioButton) { model = b.id }
-                            .padding(vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        RadioButton(selected = b.id == model, onClick = null)
-                        Spacer(Modifier.width(8.dp))
-                        Text(b.name, color = c.ink)
-                    }
-                } }
+                Lbl("Fork")
+                radios(catalog.forks, forkId) { forkId = it }
+                Spacer(Modifier.height(8.dp))
+                Lbl("Shock")
+                radios(catalog.shocks, shockId) { shockId = it }
             }
         },
         confirmButton = {
-            Button(shape = AvxButtonShape, onClick = {
-                onAdd(name.trim().ifBlank { catalog.bike(model)?.name ?: "Bike" }, model)
-            }) { Text("Add") }
+            Button(shape = AvxButtonShape, onClick = { onAdd(name.trim().ifBlank { "Bike" }, forkId, shockId) }) { Text("Add") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
 }
+
+/** The name a new phone gives its first bike. */
+private const val FIRST_BIKE = "My bike"
+
+private fun wheelName(w: String) = when (w) { "mullet" -> "Mullet"; else -> "$w\"" }
 
 private fun styleName(s: String) = when (s) { "plush" -> "Plush"; "enduro" -> "Enduro"; "park" -> "Park"; else -> "Balanced" }
 
@@ -900,7 +899,7 @@ private fun PartPanel(kit: Kit, fork: Boolean, setup: Setup, active: Profile?, o
     val sagMm = part.sag.strokeMm * part.sag.targetPct / 100
     val spec = listOfNotNull(
         part.name,
-        if (fork) part.travelMm?.let { "$it mm" } else kit.bike.shockSize,
+        "${mmText(part.sag.strokeMm)} mm${if (fork) "" else " stroke"}",
         "sag ${part.sag.targetPct}% (${"%.2f".format(sagMm / 25.4)}\")",
     ).joinToString(" · ")
     val ap = active?.setup
@@ -981,29 +980,21 @@ private fun PartPanel(kit: Kit, fork: Boolean, setup: Setup, active: Profile?, o
     }
 }
 
-/** The bike the setup is for, with a way to pick another. */
+/** The fork and shock on this bike, with a way to change them. */
 @Composable
 private fun BikeRow(kit: Kit, onClick: () -> Unit) {
     val c = Avx.c
-    Column(
+    Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(c.panel).border(1.dp, c.line, RoundedCornerShape(14.dp))
             .clickable(onClickLabel = "Edit the bike", role = Role.Button, onClick = onClick).padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Lbl("Model")
-                Text(kit.bike.name, fontWeight = FontWeight.SemiBold, color = c.ink)
-                if (!kit.stock) Text(
-                    listOfNotNull(
-                        kit.fork.takeIf { it.id != kit.bike.fork }?.let { "Fork fitted: ${it.name}" },
-                        kit.shock.takeIf { it.id != kit.bike.shock }?.let { "Shock fitted: ${it.name}" },
-                    ).joinToString(" · "),
-                    fontSize = 12.sp, color = c.ink2,
-                )
-            }
-            Text("Change", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = c.accent)
+        Column(Modifier.weight(1f)) {
+            Lbl("Fork and shock")
+            Text(kit.fork.name, fontWeight = FontWeight.SemiBold, color = c.ink)
+            Text(kit.shock.name, fontWeight = FontWeight.SemiBold, color = c.ink)
         }
-        kit.bike.missing?.let { Text(it, fontSize = 12.sp, color = c.ink2, modifier = Modifier.padding(top = 4.dp)) }
+        Text("Change", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = c.accent)
     }
 }
 
@@ -1042,33 +1033,31 @@ private fun BikeSheet(
         TextButton(onClick = { field = onRename(field.trim()) }, enabled = field.isNotBlank() && field.trim() != name) { Text("Rename") }
     }
     Spacer(Modifier.height(6.dp))
-    Text("Each model and each fitted part keeps its own dials and profiles.", fontSize = 12.5.sp, color = c.ink2)
+    Text("Each fork and shock pair keeps its own dials and profiles.", fontSize = 12.5.sp, color = c.ink2)
     Spacer(Modifier.height(10.dp))
     Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Lbl("Model")
-        catalog.bikes.forEach { b ->
-            val fork = catalog.fork(b.fork)!!
-            val shock = catalog.shock(b.shock)!!
-            option(b.id == kit.bike.id, b.name, listOf(
-                "${fork.short} · ${shock.short}${b.shockSize?.let { " $it" } ?: ""}" to c.ink2,
-                (if (b.status == "full") "Every setting published" else "Some settings not published") to (if (b.status == "full") c.mute else c.warn),
-            )) { onPick(catalog.kit(b.id)) }
-        }
         for (forkSide in listOf(true, false)) {
-            Spacer(Modifier.height(10.dp))
-            Lbl(if (forkSide) "Fork fitted" else "Shock fitted")
-            val stockId = if (forkSide) kit.bike.fork else kit.bike.shock
-            val parts = (if (forkSide) catalog.forks else catalog.shocks).filter { it.id == stockId || it.swap }
-            parts.sortedBy { it.id != stockId }.forEach { p ->
-                val current = (if (forkSide) kit.fork else kit.shock).id
-                val lines = buildList {
-                    if (p.id == stockId) add("As sold on the ${kit.bike.name.removePrefix("Amflow ")}" to c.mute)
-                    kit.bike.fitNotes[p.id]?.let { add(it to c.warn) }
-                }
-                option(p.id == current, p.name, lines) {
-                    onPick(if (forkSide) catalog.kit(kit.bike.id, p.id, kit.shock.id) else catalog.kit(kit.bike.id, kit.fork.id, p.id))
+            val now = kit.part(forkSide)
+            Lbl(if (forkSide) "Fork" else "Shock")
+            (if (forkSide) catalog.forks else catalog.shocks).forEach { p ->
+                val lines = listOfNotNull(p.note?.let { it to c.mute })
+                option(p.id == now.id, p.name, lines) {
+                    onPick(if (forkSide) catalog.kit(p.id, kit.shock.id, null, kit.shock.sag.strokeMm) else catalog.kit(kit.fork.id, p.id, kit.fork.sag.strokeMm, null))
                 }
             }
+            val sizes = (catalog.fork(now.id) ?: catalog.shock(now.id))?.sizes.orEmpty().plus(now.sag.strokeMm).distinct().sorted()
+            if (sizes.size > 1) {
+                Spacer(Modifier.height(4.dp))
+                Lbl(if (forkSide) "Fork travel (mm)" else "Shock stroke (mm)")
+                Row(Modifier.horizontalScroll(rememberScrollState()).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    sizes.forEach { mm ->
+                        SwitchChip(mmText(mm), mm == now.sag.strokeMm, null) {
+                            onPick(if (forkSide) catalog.kit(kit.fork.id, kit.shock.id, mm, kit.shock.sag.strokeMm) else catalog.kit(kit.fork.id, kit.shock.id, kit.fork.sag.strokeMm, mm))
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(10.dp))
         }
         Spacer(Modifier.height(10.dp))
         OutlinedButton(shape = AvxButtonShape, onClick = { confirmDelete = true }, enabled = canDelete, modifier = Modifier.fillMaxWidth()) {
@@ -1321,9 +1310,13 @@ private fun RiderSheet(kit: Kit, setup: Setup, onChange: (Setup) -> Unit, onDone
     Spacer(Modifier.height(6.dp))
     Segmented(listOf("balanced" to "Balanced", "plush" to "Plush", "enduro" to "Enduro", "park" to "Park"), setup.style) { onChange(setup.copy(style = it)) }
     Spacer(Modifier.height(10.dp))
-    Lbl("Rear wheel")
+    Lbl("Wheels")
     Spacer(Modifier.height(6.dp))
-    Segmented(kit.bike.wheels.mapIndexed { i, w -> w to ((if (w == "mullet") "27.5\" mullet" else "$w\"") + if (i == 0) " (stock)" else "") }, setup.wheel) { onChange(setup.copy(wheel = it)) }
+    Segmented(WHEELS.map { it to wheelName(it) }, setup.wheel) { onChange(setup.copy(wheel = it)) }
+    Spacer(Modifier.height(10.dp))
+    Lbl("Bike type")
+    Spacer(Modifier.height(6.dp))
+    Segmented(listOf("no" to "Bike", "yes" to "E-bike"), if (setup.ebike) "yes" else "no") { onChange(setup.copy(ebike = it == "yes")) }
     Spacer(Modifier.height(14.dp))
     Lbl("Suggested start")
     Text(
