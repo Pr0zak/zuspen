@@ -80,4 +80,26 @@ class AskAiTest {
         assertEquals(null, AskAi.jsonIn("no json here"))
         assertTrue(AskAi.nanoFormat(kit).contains("fork_psi"))
     }
+
+    @Test fun only_a_key_error_counts_as_a_rejected_key() {
+        val g = AskAi.Provider.GEMINI
+        assertTrue(AskAi.rejected(g, 400, """{"error":{"status":"INVALID_ARGUMENT","details":[{"reason":"API_KEY_INVALID"}]}}"""))
+        assertTrue(!AskAi.rejected(g, 400, """{"error":{"status":"FAILED_PRECONDITION","message":"User location is not supported"}}"""))
+        assertTrue(AskAi.rejected(AskAi.Provider.OPENAI, 401, ""))
+        assertTrue(!AskAi.rejected(AskAi.Provider.OPENAI, 400, "API_KEY_INVALID"))
+    }
+
+    @Test fun gemini_thoughts_and_stops() {
+        val reply = """{"candidates":[{"content":{"parts":[{"text":"I think {maybe}","thought":true},{"text":"{\"summary\":\"ok\"}"}]},"finishReason":"STOP"}]}"""
+        assertEquals("{\"summary\":\"ok\"}", AskAi.geminiText(reply))
+        val cut = """{"candidates":[{"content":{"parts":[{"text":"{\"summ"}]},"finishReason":"MAX_TOKENS"}]}"""
+        assertEquals("No usable answer (finish reason MAX_TOKENS).", runCatching { AskAi.geminiText(cut) }.exceptionOrNull()?.message)
+    }
+
+    @Test fun openai_incomplete_and_anthropic_cut_off() {
+        val inc = """{"status":"incomplete","incomplete_details":{"reason":"max_output_tokens"},"output":[]}"""
+        assertEquals("The answer is incomplete (max_output_tokens).", runCatching { AskAi.openaiText(inc) }.exceptionOrNull()?.message)
+        assertEquals("The answer was cut off at its length limit.",
+            runCatching { AskAi.anthropicText("""{"stop_reason":"max_tokens","content":[]}""") }.exceptionOrNull()?.message)
+    }
 }

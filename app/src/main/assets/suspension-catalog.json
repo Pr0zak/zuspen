@@ -1010,7 +1010,7 @@
      "in": "firmer",
      "start": 5,
      "where": "Blue dial beside the climb switch on the shock",
-     "what": "Open-mode compression: pedal support and squat under motor torque."
+     "what": "Open-mode compression: pedal support and squat under power."
     },
     {
      "id": "lsr",
@@ -1413,7 +1413,7 @@
      "in": "firmer",
      "partner": "hsc",
      "where": "Compression adjusters on the shock's reservoir",
-     "what": "Low-speed compression: pedal support and squat under motor torque."
+     "what": "Low-speed compression: pedal support and squat under power."
     },
     {
      "id": "hsr",

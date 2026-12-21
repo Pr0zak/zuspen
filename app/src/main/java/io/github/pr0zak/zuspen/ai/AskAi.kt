@@ -8,6 +8,7 @@ import io.github.pr0zak.zuspen.suspension.Catalog
 import io.github.pr0zak.zuspen.suspension.Kit
 import io.github.pr0zak.zuspen.suspension.kit
 import io.github.pr0zak.zuspen.suspension.kitOf
+import io.github.pr0zak.zuspen.suspension.str
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
@@ -123,9 +124,9 @@ How to tune:
         OPENAI("openai", "ChatGPT", "OpenAI", SecretStore.OPENAI_KEY, "gpt-6.2-sol",
             "OpenAI API key (platform.openai.com → API keys).", "sk-…"),
         GEMINI("gemini", "Gemini", "Google", SecretStore.GEMINI_KEY, "gemini-helium",
-            "Gemini API key (aistudio.google.com → Get API key). Google's free tier works with it.", "AIza…"),
+            "Gemini API key (aistudio.google.com → Get API key). Google has a free tier.", "AIza…"),
         NANO("nano", "Gemini Nano", "Google", null, "",
-            "Runs on this phone: no key, no internet, no cost.", "");
+            "Runs on this phone, with no key and no internet.", "");
 
         companion object {
             fun of(id: String?): Provider = entries.firstOrNull { it.id == id } ?: ANTHROPIC
@@ -144,18 +145,17 @@ How to tune:
 
     private fun prefs(context: Context) = context.getSharedPreferences("zuspen", Context.MODE_PRIVATE)
 
-    /** The provider picked on this phone. Gemini Nano falls back to Claude on a phone that does not have it. */
-    fun chosen(context: Context, nano: Nano.State): Provider =
-        Provider.of(prefs(context).getString("ai_provider", null)).let { if (it == Provider.NANO && nano == Nano.State.UNAVAILABLE) Provider.ANTHROPIC else it }
+    /** The provider picked on this phone. Gemini Nano stays picked when the phone loses it, so no question goes to a cloud provider unasked. */
+    fun chosen(context: Context): Provider = Provider.of(prefs(context).getString("ai_provider", null))
 
     fun choose(context: Context, p: Provider) { prefs(context).edit().putString("ai_provider", p.id).apply() }
 
-    suspend fun status(context: Context): Status {
+    suspend fun status(context: Context): Status = withContext(Dispatchers.IO) {
         val nano = Nano.state()
-        val p = chosen(context, nano)
+        val p = chosen(context)
         val key = p.secret?.let { SecretStore(context).get(it) }
         val enabled = if (p == Provider.NANO) nano == Nano.State.READY else !key.isNullOrEmpty()
-        return Status(p, enabled, key?.takeLast(4)?.let { "…$it" }, usedToday(context), DAILY_LIMIT, nano)
+        Status(p, enabled, key?.takeLast(4)?.let { "…$it" }, usedToday(context), DAILY_LIMIT, nano)
     }
 
     /** The request that checks a key: a list of models, which costs nothing. */
@@ -166,8 +166,9 @@ How to tune:
         Provider.NANO -> 200 to ""
     }
 
-    /** Google answers 400 to a key it does not know; the others 401 or 403. */
-    private fun rejected(p: Provider, code: Int) = code == 401 || code == 403 || (p == Provider.GEMINI && code == 400)
+    /** Google answers 400 with API_KEY_INVALID to a key it does not know; the others 401 or 403. */
+    internal fun rejected(p: Provider, code: Int, body: String) = code == 401 || code == 403 ||
+        (p == Provider.GEMINI && code == 400 && (body.contains("API_KEY_INVALID") || body.contains("API key not valid", ignoreCase = true)))
 
     /** Checks [key] with [p], then keeps it; null removes the key. */
     suspend fun saveKey(context: Context, p: Provider, key: String?): Status = withContext(Dispatchers.IO) {
@@ -180,14 +181,14 @@ How to tune:
         val k = key.trim()
         if (!SecretStore.isHeaderSafe(k)) throw Failure("The key is empty or contains spaces or other characters a key does not have.")
         if (k.length > 300) throw Failure("The key is too long.")
-        val code = try {
-            keyCheck(p, k).first
+        val (code, text) = try {
+            keyCheck(p, k)
         } catch (e: IOException) {
             throw Failure("Could not reach ${p.company}.")
         }
         when {
             code == 200 -> Unit
-            rejected(p, code) -> throw Failure("${p.company} rejected this API key.")
+            rejected(p, code, text) -> throw Failure("${p.company} rejected this API key.")
             else -> throw Failure("${p.company} API error $code.")
         }
         store.put(name, k)
@@ -197,21 +198,21 @@ How to tune:
     /** Checks the saved key with its provider (a list of models); a sentence saying what happened. */
     suspend fun testKey(context: Context, p: Provider): String = withContext(Dispatchers.IO) {
         val key = p.secret?.let { SecretStore(context).get(it) } ?: return@withContext "No key saved."
-        val code = try {
-            keyCheck(p, key).first
+        val (code, text) = try {
+            keyCheck(p, key)
         } catch (e: IOException) {
             return@withContext "Could not reach ${p.company}."
         }
         when {
             code == 200 -> "${p.company} accepted the key."
-            rejected(p, code) -> "${p.company} rejected the key."
+            rejected(p, code, text) -> "${p.company} rejected the key."
             else -> "${p.company} API error $code."
         }
     }
 
     /** Asks the chosen provider for changes toward [feel], given [setup] (the screen's setup JSON with sag). */
     suspend fun ask(context: Context, feel: String, setup: JSONObject): Answer = withContext(Dispatchers.IO) {
-        val p = chosen(context, Nano.state())
+        val p = chosen(context)
         val wish = feel.trim()
         if (wish.isEmpty()) throw Failure("No feel entered.")
         if (wish.length > 2000) throw Failure("Longer than 2000 characters.")
@@ -219,19 +220,25 @@ How to tune:
         val system = systemPrompt(kit)
         val user = "Current setup:\n${describe(setup, kit)}\n\nThe feel I want:\n$wish"
         val text = if (p == Provider.NANO) {
+            if (Nano.state() != Nano.State.READY) throw Failure("Gemini Nano is not ready on this phone.")
             Nano.generate("$system\n${nanoFormat(kit)}\n\n$user")
         } else {
             val key = SecretStore(context).get(p.secret!!) ?: throw Failure("Ask AI is off: no ${p.company} API key.")
             // Check and count together, so parallel questions cannot pass the cap.
             val allowed = synchronized(this@AskAi) { if (usedToday(context) >= DAILY_LIMIT) false else { countUse(context); true } }
             if (!allowed) throw Failure("Daily Ask AI limit reached ($DAILY_LIMIT).")
-            cloud(p, key, system, user, kit)
+            try {
+                cloud(p, key, system, user, kit)
+            } catch (e: Throwable) {
+                uncountUse(context) // only answered questions count
+                throw e
+            }
         }
         val o = jsonIn(text) ?: throw Failure("No usable answer.")
         val changes = o.optJSONArray("changes") ?: JSONArray()
         val notes = o.optJSONArray("notes") ?: JSONArray()
         Answer(
-            o.optString("summary"),
+            o.str("summary").orEmpty(),
             clean((0 until changes.length()).mapNotNull { changes.optJSONObject(it) }, setup, kit),
             (0 until notes.length()).map { notes.optString(it) }.filter { it.isNotBlank() },
         )
@@ -245,9 +252,9 @@ How to tune:
         } catch (e: IOException) {
             throw Failure("Could not reach ${p.company}.")
         }
-        fun check(code: Int) = when {
+        fun check(code: Int, body: String) = when {
             code == 200 -> Unit
-            rejected(p, code) -> throw Failure("${p.company} rejected this API key.")
+            rejected(p, code, body) -> throw Failure("${p.company} rejected this API key.")
             code == 429 -> throw Failure("${p.company} is rate limiting requests.")
             else -> throw Failure("${p.company} API error $code.")
         }
@@ -255,23 +262,23 @@ How to tune:
             Provider.ANTHROPIC -> {
                 val (code, text) = send("$ANTHROPIC_API/v1/messages", anthropicHeaders(key) + ("anthropic-beta" to "server-side-fallback-2026-07-01"),
                     anthropicBody(system, user, schema))
-                check(code)
+                check(code, text)
                 anthropicText(text)
             }
             Provider.OPENAI -> {
                 val (code, text) = send("$OPENAI_API/v1/responses", openaiHeaders(key), openaiBody(p.model, system, user, schema))
-                check(code)
+                check(code, text)
                 openaiText(text)
             }
             Provider.GEMINI -> {
                 val url = "$GEMINI_API/v1beta/models/${p.model}:generateContent"
                 var (code, text) = send(url, geminiHeaders(key), geminiBody(system, user, schema, jsonSchema = true))
-                // An API version that does not take full JSON Schema: the older OpenAPI-style field, without additionalProperties.
-                if (code == 400 && !text.contains("API_KEY")) {
+                // A model that does not take full JSON Schema: the older OpenAPI-style field, without additionalProperties.
+                if (code == 400 && (text.contains("responseJsonSchema") || text.contains("additionalProperties"))) {
                     val retry = send(url, geminiHeaders(key), geminiBody(system, user, schema, jsonSchema = false))
                     code = retry.first; text = retry.second
                 }
-                check(code)
+                check(code, text)
                 geminiText(text)
             }
             Provider.NANO -> error("not a cloud provider")
@@ -299,7 +306,10 @@ How to tune:
 
     internal fun anthropicText(body: String): String {
         val resp = runCatching { JSONObject(body) }.getOrNull() ?: throw Failure("No usable answer.")
-        if (resp.optString("stop_reason") == "refusal") throw Failure("The model declined this request.")
+        when (resp.optString("stop_reason")) {
+            "refusal" -> throw Failure("The model declined this request.")
+            "max_tokens" -> throw Failure("The answer was cut off at its length limit.")
+        }
         val blocks = resp.optJSONArray("content") ?: JSONArray()
         return (0 until blocks.length()).mapNotNull { blocks.optJSONObject(it) }
             .filter { it.optString("type") == "text" }.joinToString("") { it.optString("text") }
@@ -315,6 +325,10 @@ How to tune:
 
     internal fun openaiText(body: String): String {
         val resp = runCatching { JSONObject(body) }.getOrNull() ?: throw Failure("No usable answer.")
+        when (resp.optString("status")) {
+            "failed" -> throw Failure("OpenAI could not answer (${resp.optJSONObject("error")?.str("code") ?: "failed"}).")
+            "incomplete" -> throw Failure("The answer is incomplete (${resp.optJSONObject("incomplete_details")?.str("reason") ?: "no reason given"}).")
+        }
         val out = resp.optJSONArray("output") ?: JSONArray()
         val parts = (0 until out.length()).mapNotNull { out.optJSONObject(it) }
             .filter { it.optString("type") == "message" }
@@ -351,8 +365,11 @@ How to tune:
         }
         val cand = resp.optJSONArray("candidates")?.optJSONObject(0) ?: throw Failure("No usable answer.")
         val parts = cand.optJSONObject("content")?.optJSONArray("parts") ?: JSONArray()
-        val text = (0 until parts.length()).mapNotNull { parts.optJSONObject(it) }.joinToString("") { it.optString("text") }
-        if (text.isBlank()) throw Failure("No usable answer (finish reason ${cand.optString("finishReason").ifEmpty { "none" }}).")
+        // Thinking models send their thoughts as parts marked "thought"; only the answer counts.
+        val text = (0 until parts.length()).mapNotNull { parts.optJSONObject(it) }.filter { !it.optBoolean("thought") }.joinToString("") { it.optString("text") }
+        val finish = cand.str("finishReason")
+        if (finish != null && finish != "STOP") throw Failure("No usable answer (finish reason $finish).")
+        if (text.isBlank()) throw Failure("No usable answer.")
         return text
     }
 
@@ -450,6 +467,11 @@ How to tune:
     private fun usedToday(context: Context): Int {
         val sp = prefs(context)
         return if (sp.getString("ai_used_day", "") == LocalDate.now().toString()) sp.getInt("ai_used", 0) else 0
+    }
+
+    private fun uncountUse(context: Context) = synchronized(this) {
+        val sp = prefs(context)
+        if (sp.getString("ai_used_day", "") == LocalDate.now().toString()) sp.edit().putInt("ai_used", (sp.getInt("ai_used", 0) - 1).coerceAtLeast(0)).commit()
     }
 
     private fun countUse(context: Context) {

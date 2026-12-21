@@ -130,7 +130,9 @@ data class Part(
 ) {
     /** This part at [mm] of fork travel or shock stroke; null keeps the catalog's. */
     fun sized(mm: Double?): Part {
-        if (mm == null || mm <= 0 || mm == sag.strokeMm) return this
+        if (mm == null || !mm.isFinite() || mm == sag.strokeMm) return this
+        // Fork travel 60-250 mm, shock stroke 20-120 mm; anything else is not a real size.
+        if (mm !in (if (fork) 60.0..250.0 else 20.0..120.0)) return this
         return copy(sag = sag.copy(strokeMm = mm), travelMm = if (fork) mm.toInt() else travelMm)
     }
 

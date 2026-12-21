@@ -19,6 +19,9 @@ data class Kit(val fork: Part, val shock: Part) {
     val key: String get() = "${fork.id}|${shock.id}"
 }
 
+/** The string at [k], or null when it is missing, JSON null or blank (Android's optString gives "null" for JSON null). */
+fun JSONObject.str(k: String): String? = if (!has(k) || isNull(k)) null else optString(k).ifBlank { null }
+
 /** The rear wheel setups a rider can pick. */
 val WHEELS = listOf("29", "27.5", "mullet")
 
@@ -31,11 +34,11 @@ fun Catalog.kit(forkId: String? = null, shockId: String? = null, travel: Double?
 
 /** The kit a saved setup (or one bike's entry in it) belongs to; a setup saved by bike model uses that model's parts. */
 fun Catalog.kitOf(o: JSONObject): Kit {
-    val legacy = Catalog.LEGACY_BIKES[o.optString("bike")]
-    fun mm(k: String) = o.optDouble(k).takeIf { !it.isNaN() && it > 0 }
+    val legacy = Catalog.LEGACY_BIKES[o.str("bike")]
+    fun mm(k: String) = o.optDouble(k).takeIf { it.isFinite() && it > 0 }
     return kit(
-        o.optString("fork_part").ifBlank { null } ?: legacy?.first,
-        o.optString("shock_part").ifBlank { null } ?: legacy?.second,
+        o.str("fork_part") ?: legacy?.first,
+        o.str("shock_part") ?: legacy?.second,
         mm("fork_travel_mm"), mm("shock_stroke_mm"),
     )
 }
@@ -151,7 +154,8 @@ fun parseSetup(o: JSONObject, kit: Kit, d: Setup = defaultSetup(kit)): Setup {
         weightLbs = o.optInt("weight_lbs", d.weightLbs),
         style = o.optString("style", d.style),
         wheel = o.optString("wheel", d.wheel).takeIf { it in WHEELS } ?: d.wheel,
-        ebike = o.optBoolean("ebike", d.ebike),
+        // A setup saved with one of the old e-bike models, before the e-bike setting existed, is an e-bike.
+        ebike = if (o.has("ebike")) o.optBoolean("ebike") else d.ebike || o.str("bike") in Catalog.LEGACY_BIKES,
         forkPsi = f?.optInt("psi", d.forkPsi) ?: d.forkPsi,
         shockPsi = s?.optInt("psi", d.shockPsi) ?: d.shockPsi,
         clicks = clicks,

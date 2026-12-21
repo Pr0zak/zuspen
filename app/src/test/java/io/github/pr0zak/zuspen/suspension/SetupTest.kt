@@ -159,4 +159,23 @@ class SetupTest {
         assertEquals(170, s.shockPsi)
         assertEquals(listOf(9, 5, 9, 4), listOf(s.v(k, "shock_lsr"), s.v(k, "shock_hsr"), s.v(k, "shock_lsc"), s.v(k, "shock_hsc")))  // 160-180 psi row
     }
+
+    @Test
+    fun odd_sizes_and_nulls_are_ignored() {
+        for (bad in listOf(Double.NaN, Double.POSITIVE_INFINITY, 0.0, 5.0, 1e9)) {
+            assertEquals(160.0, cat.defaultFork.sized(bad).sag.strokeMm, 0.0)
+        }
+        assertEquals(45.0, cat.defaultShock.sized(45.0).sag.strokeMm, 0.0)
+        val o = JSONObject("""{"bike":"pr-carbon","fork_part":null,"fork_travel_mm":"x"}""")
+        assertEquals("fox-awlhd-rail", cat.kitOf(o).fork.id)
+        assertEquals(null, o.str("fork_part"))
+    }
+
+    @Test
+    fun an_old_e_bike_setup_loads_as_an_e_bike() {
+        val old = JSONObject("""{"bike":"pl-carbon-pro","fork":{"psi":99}}""")
+        assertTrue(parseSetup(old, cat.kitOf(old)).ebike)
+        assertTrue(!parseSetup(JSONObject("""{"fork":{"psi":99}}"""), kit).ebike)
+        assertTrue(!parseSetup(JSONObject("""{"bike":"pl-carbon-pro","ebike":false}"""), kit).ebike)
+    }
 }
