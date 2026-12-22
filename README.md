@@ -18,11 +18,23 @@ jumps") names the dials to turn, the direction and the number of clicks. Each bi
 
 ## Install
 
-Android 11 or newer. Download `zuspen-X.Y.Z.apk` from the [latest release](https://github.com/Pr0zak/zuspen/releases/latest)
-on the phone and open it; Android asks to allow installs from the browser the first time. Zuspen is not on Google Play.
+Zuspen runs on Android 11 or newer. It is not on Google Play, so the phone installs it from a file:
 
-From 0.2.0 on, the app looks for a new release once a day and shows it at the top of the main screen. Settings has the
-Update button, a Check for updates button and the switch for the daily check. Android asks before it installs an update.
+1. On the phone, open the [latest release](https://github.com/Pr0zak/zuspen/releases/latest).
+2. Under **Assets**, tap the file ending in `.apk`. The `.aab` file is for Google Play and does not install on a phone.
+3. Open the downloaded file. The first time, Android asks to allow installs from the browser: tap **Settings**, turn on
+   **Allow from this source** and go back.
+4. Tap **Install**. If Google Play Protect offers to scan the app, tap **Scan app**.
+5. Open Zuspen, choose the fork and shock, set the weight with riding gear on, and tap **Show starting values**.
+
+The exact words differ a little between phones.
+
+### Updates
+
+Zuspen looks for a new release once a day and shows it at the top of the main screen. Tap that line, then **Update**.
+The first time, Android asks to allow installs from Zuspen. Saved bikes and profiles stay. **Settings** also has a
+**Check for updates** button and a switch for the daily check. Versions before 0.2.0 have no update check: install the
+new file over them with the steps above.
 
 ## What it does
 
