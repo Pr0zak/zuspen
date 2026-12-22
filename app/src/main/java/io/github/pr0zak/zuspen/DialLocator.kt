@@ -66,9 +66,12 @@ private val LightInk = PartInk(
     cap = Color(0xFF22262C), capEdge = Color(0xFF22262C), hole = Color(0xFFFFFFFF), compression = Color(0xFF1F57BD), rebound = Color(0xFFB4231E),
 )
 
-/** The drawing of [part] with [adj] lit, or nothing when the catalog names no drawing for it. */
+/**
+ * The drawing of [part] with [adj] lit, or with every dial shown alike when it is null. Nothing when the
+ * catalog names no drawing for the part.
+ */
 @Composable
-fun DialLocator(part: Part, adj: Adj, modifier: Modifier = Modifier) {
+fun DialLocator(part: Part, adj: Adj?, modifier: Modifier = Modifier) {
     val drawing = part.drawing ?: return
     val c = Avx.c
     val ink = if (c.dark) DarkInk else LightInk
@@ -80,7 +83,7 @@ fun DialLocator(part: Part, adj: Adj, modifier: Modifier = Modifier) {
         Canvas(Modifier.fillMaxWidth().aspectRatio(DRAW_W / DRAW_H)) {
             val k = size.width / DRAW_W
             withTransform({ scale(k, k, Offset.Zero) }) {
-                val pen = Pen(this, ink, reboundLit = adj.rebound)
+                val pen = Pen(this, ink, reboundLit = adj?.rebound)
                 fun hue(rebound: Boolean) = part.adjusters.map { Adj(part.fork, it) }.firstOrNull { it.rebound == rebound }?.hue
                 val lever = part.lever != null
                 val compression = part.adjusters.any { it.id == "lsc" || it.id == "hsc" }
@@ -99,15 +102,15 @@ fun DialLocator(part: Part, adj: Adj, modifier: Modifier = Modifier) {
 /** Outlines already parsed, by their path data; only touched while drawing, on the main thread. */
 private val PATHS = HashMap<String, Path>()
 
-/** Shape helpers in the drawing's own space. */
-private class Pen(val s: DrawScope, val ink: PartInk, val reboundLit: Boolean) {
+/** Shape helpers in the drawing's own space. [reboundLit]: the rebound dial is the lit one, or the compression dial, or (null) neither. */
+private class Pen(val s: DrawScope, val ink: PartInk, val reboundLit: Boolean?) {
     /** Opacity of the shapes drawn next: the body is a little dim, the dials not in use more so. */
     private var alpha = 1f
 
     private fun body(draw: () -> Unit) { alpha = 0.85f; draw() }
-    private fun compression(draw: () -> Unit) { alpha = if (reboundLit) 0.45f else 1f; draw() }
-    private fun rebound(draw: () -> Unit) { alpha = if (reboundLit) 1f else 0.45f; draw() }
-    private fun other(draw: () -> Unit) { alpha = 0.45f; draw() }
+    private fun compression(draw: () -> Unit) { alpha = if (reboundLit == true) 0.45f else 1f; draw() }
+    private fun rebound(draw: () -> Unit) { alpha = if (reboundLit == false) 0.45f else 1f; draw() }
+    private fun other(draw: () -> Unit) { alpha = if (reboundLit == null) 1f else 0.45f; draw() }
 
     private fun rect(x: Float, y: Float, w: Float, h: Float, r: Float, fill: Color, edge: Color? = null, edgeW: Float = 1.5f) {
         s.drawRoundRect(fill, Offset(x, y), Size(w, h), CornerRadius(r), alpha = alpha)
@@ -151,7 +154,7 @@ private class Pen(val s: DrawScope, val ink: PartInk, val reboundLit: Boolean) {
 
     /** The rings round the lit dial. */
     private fun halo(cx: Float, cy: Float, rx: Float, ry: Float) {
-        val col = if (reboundLit) ink.rebound else ink.compression
+        val col = if (reboundLit ?: return) ink.rebound else ink.compression
         for ((k, a, w) in listOf(Triple(0f, 1f, 5f), Triple(8f, 0.4f, 7f), Triple(17f, 0.16f, 9f))) {
             s.drawOval(col, Offset(cx - rx - k, cy - ry - k), Size(2 * (rx + k), 2 * (ry + k)), alpha = a, style = Stroke(w))
         }
@@ -191,7 +194,7 @@ private class Pen(val s: DrawScope, val ink: PartInk, val reboundLit: Boolean) {
             rect(r - 14, 512f, 28f, 14f, 3f, rebound.fill, rebound.edge); ridges(r - 14, 512f, 28f, 14f, 6)
             rect(r - 9, 526f, 18f, 12f, 3f, rebound.fill, rebound.edge ?: DialRedEdge); ridges(r - 9, 526f, 18f, 12f, 4)
         }
-        if (reboundLit) halo(r, 525f, 27f, 23f) else halo(r, 59f, 32f, 26f)
+        if (reboundLit == true) halo(r, 525f, 27f, 23f) else halo(r, 59f, 32f, 26f)
     }
 
     fun floatX(dial: Boolean, lever: Boolean) {
@@ -217,7 +220,7 @@ private class Pen(val s: DrawScope, val ink: PartInk, val reboundLit: Boolean) {
         }
         if (dial) compression { rect(rx - 31, 90f, 62f, 27f, 6f, DialBlue); ridges(rx - 31, 90f, 62f, 27f, 11) }
         rebound { faceKnob(kx, ky, 20f) }
-        if (reboundLit) halo(kx, ky, 28f, 28f) else halo(rx, 103f, 42f, 24f)
+        if (reboundLit == true) halo(kx, ky, 28f, 28f) else halo(rx, 103f, 42f, 24f)
     }
 
     fun floatX2() {
@@ -247,7 +250,7 @@ private class Pen(val s: DrawScope, val ink: PartInk, val reboundLit: Boolean) {
             rect(135f, 476f, 18f, 36f, 4f, DialRed, DialRedEdge); ridges(135f, 476f, 18f, 36f, 6, down = true)
             rect(153f, 480f, 18f, 28f, 4f, DialRed, DialRedEdge); ridges(153f, 480f, 18f, 28f, 5, down = true)
         }
-        if (reboundLit) halo(153f, 494f, 28f, 28f) else halo(192f, 72f, 32f, 32f)
+        if (reboundLit == true) halo(153f, 494f, 28f, 28f) else halo(192f, 72f, 32f, 32f)
     }
 
     fun float(lever: Boolean) {

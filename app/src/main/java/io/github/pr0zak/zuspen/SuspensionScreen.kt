@@ -248,6 +248,7 @@ private sealed interface SheetKind {
     data class Dial(val adj: Adj) : SheetKind
     data class Air(val fork: Boolean) : SheetKind
     data class Spacers(val fork: Boolean) : SheetKind
+    data class PartInfo(val fork: Boolean) : SheetKind
     data object Rider : SheetKind
     data object Profiles : SheetKind
     data object Bike : SheetKind
@@ -590,7 +591,7 @@ fun SuspensionScreen(onSettings: () -> Unit = {}, settingsOpen: Boolean = false)
                 if (active == null || changes.isNotEmpty()) MatchBanner(active?.name, changes) { sheet = SheetKind.Profiles }
                 for (fork in listOf(true, false)) {
                     PartPanel(kit, fork, setup, active, sag[if (fork) "fork" else "shock"],
-                        onDial = { sheet = SheetKind.Dial(it) }, onAir = { sheet = SheetKind.Air(fork) },
+                        onDial = { sheet = SheetKind.Dial(it) }, onAir = { sheet = SheetKind.Air(fork) }, onInfo = { sheet = SheetKind.PartInfo(fork) },
                         onLever = { setup = setup.withLever(fork, it) })
                 }
                 Column(Modifier.padding(horizontal = 4.dp)) {
@@ -647,7 +648,7 @@ fun SuspensionScreen(onSettings: () -> Unit = {}, settingsOpen: Boolean = false)
             containerColor = Avx.c.panel,
         ) {
             // The other sheets scroll by themselves; these need it in landscape or with large text.
-            val scrolls = current is SheetKind.Dial || current is SheetKind.Air || current is SheetKind.Spacers || current == SheetKind.Rider
+            val scrolls = current is SheetKind.Dial || current is SheetKind.Air || current is SheetKind.Spacers || current is SheetKind.PartInfo || current == SheetKind.Rider
             Column(
                 Modifier.fillMaxWidth().then(if (scrolls) Modifier.verticalScroll(rememberScrollState()) else Modifier)
                     .padding(horizontal = 18.dp).padding(bottom = 18.dp).navigationBarsPadding(),
@@ -657,6 +658,7 @@ fun SuspensionScreen(onSettings: () -> Unit = {}, settingsOpen: Boolean = false)
                         onChange = { a, v -> setup = setup.with(a, v) }, onUnset = { a -> setup = setup.unset(a) }, onDone = { sheet = null })
                     is SheetKind.Air -> AirSheet(kit, current.fork, setup, active, onChange = { setup = it }, onSpacers = { sheet = SheetKind.Spacers(current.fork) }, onDone = { sheet = null })
                     is SheetKind.Spacers -> SpacerSheet(kit, current.fork, setup, active, onChange = { setup = it }, onDone = { sheet = null })
+                    is SheetKind.PartInfo -> PartSheet(kit.part(current.fork), setup, onDone = { sheet = null })
                     SheetKind.Rider -> RiderSheet(kit, setup, onChange = { setup = it }, onDone = { sheet = null })
                     SheetKind.Bike -> BikeSheet(
                         catalog, kit, garage.firstOrNull { it.id == bikeId }?.name ?: FIRST_BIKE, canDelete = garage.size > 1,
@@ -811,7 +813,7 @@ private fun MatchBanner(profile: String?, changes: List<Change>, onClick: () -> 
 @Composable
 private fun PartPanel(
     kit: Kit, fork: Boolean, setup: Setup, active: Profile?, reading: SagReading?,
-    onDial: (Adj) -> Unit, onAir: () -> Unit, onLever: (String) -> Unit,
+    onDial: (Adj) -> Unit, onAir: () -> Unit, onInfo: () -> Unit, onLever: (String) -> Unit,
 ) {
     val c = Avx.c
     val part = kit.part(fork)
@@ -826,7 +828,7 @@ private fun PartPanel(
     val leverNow = lever?.let { l -> setup.lever(fork) ?: l.positions.first() }
     val side = if (fork) "Fork" else "Shock"
     Panel {
-        PartHead(side, "${mmText(part.sag.strokeMm)} mm${if (fork) "" else " stroke"} · $sagText")
+        PartHead(side, part.name, "${mmText(part.sag.strokeMm)} mm${if (fork) "" else " stroke"} · $sagText", onInfo)
         Spacer(Modifier.height(10.dp))
         BoxWithConstraints {
             // The width in units of the text size: large text needs the room a narrow phone lacks.
@@ -1008,13 +1010,74 @@ private fun ManualLinks(side: String, part: Part) {
     }
 }
 
+/** The heading of a part's card; it opens the page about the part. */
 @Composable
-private fun PartHead(title: String, spec: String) {
-    Row(verticalAlignment = Alignment.Bottom) {
-        Text(title, style = AvxType.num(21, FontWeight.Bold), color = Avx.c.ink, modifier = Modifier.semantics { heading() })
-        Spacer(Modifier.width(8.dp))
-        Text(spec, fontSize = 11.sp, lineHeight = 14.sp, color = Avx.c.mute, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(bottom = 3.dp))
+private fun PartHead(title: String, name: String, spec: String, onInfo: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable(role = Role.Button, onClickLabel = "Show details", onClick = onInfo).heightIn(min = 48.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text(title, style = AvxType.num(21, FontWeight.Bold), color = Avx.c.ink, modifier = Modifier.semantics { heading() })
+                Spacer(Modifier.width(8.dp))
+                Text(spec, fontSize = 11.sp, lineHeight = 14.sp, color = Avx.c.mute, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(bottom = 3.dp))
+            }
+            Text(name, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Avx.c.ink)
+        }
+        Text("›", fontSize = 24.sp, color = Avx.c.accent, modifier = Modifier.padding(horizontal = 6.dp).clearAndSetSemantics { })
     }
+}
+
+/** What the catalog knows about a part: drawing, sizes and limits, its dials, and the maker's manuals. */
+@Composable
+private fun PartSheet(part: Part, setup: Setup, onDone: () -> Unit) {
+    val c = Avx.c
+    val s = part.sag
+    SheetTitle(part.name)
+    Text(if (part.fork) "Fork" else "Shock", fontSize = 12.5.sp, color = c.ink2)
+    Spacer(Modifier.height(14.dp))
+    val facts = buildList {
+        val sizes = part.sizes.sorted()
+        add((if (part.fork) "Travel" else "Stroke") to "${mmText(s.strokeMm)} mm" + if (sizes.size > 1) "\nSizes: ${sizes.joinToString(", ") { mmText(it) }} mm" else "")
+        add("Target sag" to "${s.targetPct}% = ${"%.1f".format(s.strokeMm * s.targetPct / 100)} mm")
+        add("Maximum pressure" to "${part.maxPsi(setup.spacers(part.fork))} psi")
+        part.spacers?.let { sp ->
+            val row = part.spacerRow ?: return@let
+            val stock = part.stockSpacers(setup.ebike)
+            add(sp.name to "${sp.text(row.max)} at most" + if (stock >= 0) ", ${sp.text(stock)} from the factory${if (setup.ebike && row.stockEbike != null) " (e-bike version)" else ""}" else "")
+        }
+        part.lever?.let { add(it.label to it.positions.joinToString(" / ")) }
+        add("Air valve" to part.airWhere)
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+        DialLocator(part, null, Modifier.width(132.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            facts.forEach { (label, value) ->
+                Column(Modifier.semantics(mergeDescendants = true) { }) {
+                    Text(label, fontSize = 11.5.sp, lineHeight = 15.sp, color = c.ink2)
+                    Text(value, fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold, color = c.ink)
+                }
+            }
+        }
+    }
+    Spacer(Modifier.height(18.dp))
+    Text("Dials", style = AvxType.num(18, FontWeight.Bold), color = c.ink, modifier = Modifier.semantics { heading() })
+    part.adjusters.forEach { a ->
+        Column(Modifier.padding(top = 8.dp).semantics(mergeDescendants = true) { }) {
+            Text("${a.short} · ${a.tool ?: a.part} · ${a.max?.let { "$it clicks" } ?: "click count not published"}", fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, color = c.ink)
+            Text(a.what, fontSize = 12.5.sp, color = c.ink2)
+            Text(a.where, fontSize = 12.5.sp, color = c.ink2)
+        }
+    }
+    part.note?.let { Text(it, fontSize = 12.5.sp, color = c.ink2, modifier = Modifier.padding(top = 12.dp)) }
+    if (part.manuals.isNotEmpty()) {
+        Spacer(Modifier.height(18.dp))
+        Text("Maker's pages", style = AvxType.num(18, FontWeight.Bold), color = c.ink, modifier = Modifier.semantics { heading() })
+        ManualLinks(if (part.fork) "Fork" else "Shock", part)
+    }
+    Spacer(Modifier.height(16.dp))
+    Button(onClick = onDone, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = RoundedCornerShape(14.dp)) { Text("Done", fontWeight = FontWeight.SemiBold) }
 }
 
 /** A dial with its label and values: under it, or beside it when [stacked]. */
@@ -1542,6 +1605,8 @@ private fun SagPage(
     Text("Target ${spec.targetPct}% = ${"%.1f".format(targetMm)} mm (${"%.2f".format(targetMm / 25.4)}\") of ${spec.what}", fontSize = 12.5.sp, color = c.ink2)
     Spacer(Modifier.height(10.dp))
     Segmented(listOf("fork" to "Fork", "shock" to "Shock"), if (fork) "fork" else "shock") { onSwitch(it == "fork") }
+    Spacer(Modifier.height(10.dp))
+    Text(kit.part(fork).name, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = c.ink)
     Spacer(Modifier.height(16.dp))
     val mm = reading?.mm
     val stepLbl = if (spec.mmStep < 1) "0.5" else "1"
