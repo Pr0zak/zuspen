@@ -310,6 +310,8 @@ fun AdjusterDial(
     profile: Int? = null,
     numbers: Boolean = true,
     every: Int = 2,
+    /** A hex socket instead of a knob. */
+    hex: Boolean = false,
     arrows: Pair<String, String>? = null,
     /** Scale numbers and turn arrows; defaults suit the dark theme. */
     labelColor: Color = NumIdle,
@@ -329,7 +331,8 @@ fun AdjusterDial(
         val r = s * 0.27f
         baseDisc(t, c, r + s * 0.025f)
         bezel(tm, t, c, r + s * 0.035f, max, value, profile, hue.accent, every, numbers, labelColor)
-        knob(c, r, dialAngle(value, max), hue, r * 0.28f, r * 0.9f, 1f)
+        knob(c, r, dialAngle(value, max), hue, r * if (hex) 0.62f else 0.28f, r * 0.9f, 1f)
+        if (hex) hexSocket(c, r * 0.5f, dialAngle(value, max), hue, 1f)
         if (onValueChange != null) focusGlow(c, r + s * 0.012f, hue.accent, pulse.value, flash.value, s * 0.012f)
         if (arrows != null) turnArrows(tm, c, s * 0.5f + d * 0.03f, arrows.first, arrows.second, labelColor)
     }

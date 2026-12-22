@@ -84,7 +84,7 @@ data class Adjuster(
     val hue: String,
     val outWord: String,
     val inWord: String,
-    /** The other knob of a concentric pair, if any. */
+    /** The part's other dial of the same kind, if any: the other half of a concentric pair, or a dial of its own. */
     val partner: String?,
     /** The maker's starting click, when it gives one. */
     val start: Int?,
@@ -106,6 +106,36 @@ data class PsiRow(val lo: Int, val hi: Int, val clicks: Map<String, Int>)
  */
 data class ChartRow(val min: Int, val max: Int, val psi: Int, val clicks: Map<String, Int>, val psiEbike: Int? = null)
 
+/**
+ * Starting values as straight lines over rider weight, for the makers that give a formula or a chart per travel
+ * (RockShox). [travels] are the fork travels it is for; empty means every size.
+ */
+data class WeightLines(
+    val travels: List<Double>,
+    /** By "psi" or adjuster id: weight in lb and value, in order of weight. */
+    val lines: Map<String, List<Pair<Double, Double>>>,
+    /** Added to the air pressure on an e-bike. */
+    val ebikePsi: Int,
+    /** Added to the rider's weight on an e-bike before reading the other lines. */
+    val ebikeLbs: Int,
+) {
+    /** The rounded values at a weight; past either end of a line, its end value. */
+    fun at(weightLbs: Int, ebike: Boolean): Map<String, Int> = lines.mapValues { (k, line) ->
+        val w = (weightLbs + if (ebike) ebikeLbs else 0).toDouble()
+        val v = when {
+            w <= line.first().first -> line.first().second
+            w >= line.last().first -> line.last().second
+            else -> {
+                val i = line.indexOfLast { it.first <= w }
+                val (w0, v0) = line[i]
+                val (w1, v1) = line[i + 1]
+                v0 + (v1 - v0) * (w - w0) / (w1 - w0)
+            }
+        }
+        Math.round(v).toInt() + if (ebike && k == "psi") ebikePsi else 0
+    }
+}
+
 data class Part(
     val id: String,
     val fork: Boolean,
@@ -124,7 +154,7 @@ data class Part(
     val tips: Map<String, String>,
     /** Starting clicks by air pressure (FOX's shock tables). */
     val reboundByPsi: List<PsiRow>,
-    /** "weight": FOX's starting pressure is the rider's weight in lb as psi. */
+    /** "weight": the maker's starting pressure (FOX, RockShox) is the rider's weight in lb as psi. */
     val psiRule: String?,
     /** Travel (fork) or stroke (shock) the part comes in, mm; the first is the catalog's default. */
     val sizes: List<Double>,
@@ -133,7 +163,13 @@ data class Part(
     val manuals: List<Manual> = emptyList(),
     /** Null when no drawing fits the part. */
     val drawing: Drawing? = null,
+    /** Starting values by weight, one entry per group of travels; empty when the part uses [chart] or [reboundByPsi]. */
+    val byWeight: List<WeightLines> = emptyList(),
 ) {
+    /** The starting values for a weight at this part's travel (the nearest listed one), or none. */
+    fun atWeight(weightLbs: Int, ebike: Boolean): Map<String, Int> =
+        byWeight.minByOrNull { l -> l.travels.minOfOrNull { kotlin.math.abs(it - sag.strokeMm) } ?: 0.0 }?.at(weightLbs, ebike) ?: emptyMap()
+
     /** This part at [mm] of fork travel or shock stroke; null keeps the catalog's. */
     fun sized(mm: Double?): Part {
         if (mm == null || !mm.isFinite() || mm == sag.strokeMm) return this
@@ -188,6 +224,22 @@ data class Part(
                 }
             } ?: emptyList()
             require(byPsi.all { r -> r.clicks.keys.all { it in ids } }) { "${o.optString("id")}: rebound_by_psi names an unknown adjuster" }
+            val byWeight = o.optJSONArray("by_weight")?.let { a ->
+                (0 until a.length()).map { i ->
+                    val r = a.getJSONObject(i)
+                    val lines = r.getJSONObject("lines").let { l ->
+                        l.keys().asSequence().associateWith { k ->
+                            l.getJSONArray(k).let { p -> (0 until p.length()).map { n -> p.getJSONArray(n).let { it.getDouble(0) to it.getDouble(1) } } }
+                        }
+                    }
+                    require(lines.keys.all { it == "psi" || it in ids }) { "${o.optString("id")}: by_weight names an unknown adjuster" }
+                    require(lines.values.all { l -> l.isNotEmpty() && l.zipWithNext().all { (x, y) -> x.first < y.first } }) { "${o.optString("id")}: by_weight is not in order of weight" }
+                    WeightLines(
+                        r.optJSONArray("travels")?.let { t -> (0 until t.length()).map { t.getDouble(it) } } ?: emptyList(),
+                        lines, r.optInt("ebike_psi", 0), r.optInt("ebike_lbs", 0),
+                    )
+                }
+            } ?: emptyList()
             require(ids.size == ids.toSet().size) { "${o.optString("id")}: adjuster ids repeat" }
             for (a in adj) require(a.partner == null || a.partner in ids) { "${o.optString("id")}: ${a.id} partner ${a.partner} missing" }
             for (r in chart) require(r.clicks.keys.all { it in ids }) { "${o.optString("id")}: chart names an unknown adjuster" }
@@ -219,6 +271,7 @@ data class Part(
                     requireNotNull(Drawing.entries.firstOrNull { it.id == d }) { "${o.optString("id")}: unknown drawing $d" }
                         .also { require((it == Drawing.Fork) == fork) { "${o.optString("id")}: drawing $d is for the other end" } }
                 },
+                byWeight = byWeight,
             )
         }
     }

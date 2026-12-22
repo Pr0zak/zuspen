@@ -24,9 +24,9 @@ jumps") names the dials to turn, the direction and the number of clicks. Each bi
   counted out from fully closed (turned fully clockwise). An open dial has a small drawing beside it that shows
   where the dial sits on the fork or shock.
 - **Manuals.** Each part links to the maker's own manual for its model years; links open in the browser.
-- **Starting values.** Fork pressure and rebound come from FOX's chart for the rider's weight: the standard column,
-  or the E-Bike+ column for an e-bike where FOX prints one. Shock pressure starts at FOX's rule of rider weight in
-  pounds as psi. Plush, Enduro and Park move air and compression from there; Park also slows rebound.
+- **Starting values.** Fork pressure and rebound come from the maker's chart for the rider's weight, with its e-bike
+  values where it gives them; RockShox's also depend on fork travel. Shock pressure starts at the makers' rule of rider
+  weight in pounds as psi. Plush, Enduro and Park move air and compression from there; Park also slows rebound.
 - **Sag.** A measured sag in mm is shown as a percentage of travel against the target, with a pressure to try
   next: half of the full change, since an air spring firms up as it compresses.
 - **Symptoms.** Each symptom names the dials to turn, the direction and the number of clicks, with Undo.
@@ -49,9 +49,10 @@ jumps") names the dials to turn, the direction and the number of clicks. Each bi
 ## Parts
 
 The catalog (`app/src/main/assets/suspension-catalog.json`) has FOX forks (36 GRIP X2 and GRIP, 38 GRIP X2 2024–2026
-and 2027, AWL HD) and shocks (Float X Factory and Performance, Float Performance, Float Rhythm, Float X2). Where
+and 2027, AWL HD) and shocks (Float X Factory and Performance, Float Performance, Float Rhythm, Float X2), and
+RockShox forks (ZEB, Lyrik and Pike, Ultimate and Select+) and shocks (Super Deluxe Ultimate, Vivid Ultimate). Where
 each number comes from is in [`docs/PARTS.md`](docs/PARTS.md). A starting click the maker does not publish is shown
-as "—", not guessed. Other makers, such as RockShox, are not in the catalog yet.
+as "—", not guessed. Other makers are not in the catalog yet.
 
 ## Privacy
 

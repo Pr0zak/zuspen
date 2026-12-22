@@ -113,6 +113,7 @@ import io.github.pr0zak.zuspen.suspension.Setup
 import io.github.pr0zak.zuspen.suspension.Symptom
 import io.github.pr0zak.zuspen.suspension.baseline
 import io.github.pr0zak.zuspen.suspension.defaultSetup
+import io.github.pr0zak.zuspen.suspension.resized
 import io.github.pr0zak.zuspen.suspension.kit
 import io.github.pr0zak.zuspen.suspension.kitOf
 import io.github.pr0zak.zuspen.suspension.parseSetup
@@ -440,6 +441,8 @@ fun SuspensionScreen(onSettings: () -> Unit = {}, settingsOpen: Boolean = false)
             leaveBike()
             if (k.fork.sag.strokeMm != kit.fork.sag.strokeMm) sag = sag - "fork"
             if (k.shock.sag.strokeMm != kit.shock.sag.strokeMm) sag = sag - "shock"
+            // RockShox's starting values depend on fork travel.
+            setup = resized(kit, k, setup)
             kit = k
             return
         }
@@ -835,7 +838,7 @@ private fun PartPanel(
                     }
                     for (rebound in listOf(false, true)) {
                         val label = if (rebound) "Rebound" else "Compression"
-                        // One dial, or an outer and inner pair (CatalogTest holds the catalog to that).
+                        // One dial, an outer and inner pair, or two dials of their own (CatalogTest holds the catalog to that).
                         val group = kit.adjs.filter { it.fork == fork && it.rebound == rebound }
                         val outer = group.firstOrNull { it.a.outer && kit.partner(it) != null }
                         val inner = outer?.let { kit.partner(it) }
@@ -851,11 +854,24 @@ private fun PartPanel(
                             }) {
                                 listOf(outer, inner).forEach { a -> ValueLine(a.a.short, setup.shown(a), a.ofMax(), a.a.short in changedNames(setup, ap, a)) }
                             }
+                            group.size > 1 -> DialTile(tile, side, label, stacked, onClick = { onDial(group.last()) }, dial = {
+                                // Staggered, so each can be two thirds of the size of the other tiles' dials.
+                                Box(Modifier.size(dial)) {
+                                    group.forEachIndexed { i, a ->
+                                        a.max?.let {
+                                            AdjusterDial(setup.get(a), it, a.hue, Modifier.align(if (i == 0) Alignment.TopStart else Alignment.BottomEnd).size(dial * 0.68f),
+                                                profile = ap?.get(a), numbers = false, hex = a.a.tool != null)
+                                        }
+                                    }
+                                }
+                            }) {
+                                group.forEach { a -> ValueLine(a.a.short, setup.shown(a), a.ofMax(), a.a.short in changedNames(setup, ap, a)) }
+                            }
                             group.isNotEmpty() -> {
                                 val a = group.first()
                                 val max = a.max
                                 DialTile(tile, side, label, stacked, onClick = { onDial(a) }, dial = {
-                                    if (max != null) AdjusterDial(setup.get(a), max, a.hue, Modifier.size(dial), profile = ap?.get(a), numbers = false)
+                                    if (max != null) AdjusterDial(setup.get(a), max, a.hue, Modifier.size(dial), profile = ap?.get(a), numbers = false, hex = a.a.tool != null)
                                     // No published click count, so no scale to draw.
                                     else Box(Modifier.widthIn(min = dial).heightIn(min = dial), contentAlignment = Alignment.Center) {
                                         Text(setup.shown(a), style = AvxType.num(38, FontWeight.Bold), color = if (ap != null && setup.get(a) != ap.get(a)) c.warn else c.ink)
@@ -1142,11 +1158,13 @@ private fun DialSheet(kit: Kit, adj: Adj, setup: Setup, active: Profile?, onSwit
         style = AvxType.num(24, FontWeight.Bold), color = Avx.c.ink,
     )
     Text(adj.a.where, fontSize = 12.5.sp, color = Avx.c.ink2)
-    val outer = partner?.let { if (adj.a.outer) adj else it }
-    val inner = partner?.let { if (outer == adj) it else adj }
-    if (outer != null && inner != null) {
+    // A concentric pair is drawn as one; two separate dials share only the switch.
+    val outer = partner?.let { p -> listOf(adj, p).firstOrNull { it.a.outer } }
+    val inner = outer?.let { if (it == adj) partner else adj }
+    if (partner != null) {
         Spacer(Modifier.height(10.dp))
-        Segmented(listOf(outer.key to "${outer.a.short} · ${outer.a.tool ?: outer.a.part}", inner.key to "${inner.a.short} · ${inner.a.tool ?: inner.a.part}"), adj.key) { k -> kit.adj(k)?.let(onSwitch) }
+        val pair = if (outer != null && inner != null) listOf(outer, inner) else kit.adjs.filter { it == adj || it == partner }
+        Segmented(pair.map { it.key to "${it.a.short} · ${it.a.tool ?: it.a.part}" }, adj.key) { k -> kit.adj(k)?.let(onSwitch) }
     }
     val max = adj.max
     val onPart = kit.part(adj.fork)
@@ -1169,7 +1187,8 @@ private fun DialSheet(kit: Kit, adj: Adj, setup: Setup, active: Profile?, onSwit
                         labelColor = Avx.c.ink2,
                     ) { onChange(adj, it) }
                 } else {
-                    AdjusterDial(v, max, adj.hue, square, profile = pv, every = 2, arrows = adj.a.outWord to adj.a.inWord, labelColor = Avx.c.ink2) { onChange(adj, it) }
+                    // A dial of its own per adjuster: switching between two is not a turn, so no click or glow.
+                    key(adj.key) { AdjusterDial(v, max, adj.hue, square, profile = pv, every = if (max <= 8) 1 else 2, hex = adj.a.tool != null, arrows = adj.a.outWord to adj.a.inWord, labelColor = Avx.c.ink2) { onChange(adj, it) } }
                 }
             }
         }

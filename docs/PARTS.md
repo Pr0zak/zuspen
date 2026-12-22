@@ -23,6 +23,30 @@ Manuals: [36 2026](https://tech.ridefox.com/bike/owners-manuals/3089/fork--2026-
 [38 2027](https://tech.ridefox.com/bike/owners-manuals/3166/fork--2027-38mm),
 [AWL 2026](https://tech.ridefox.com/bike/owners-manuals/3101/fork--2026-awl-or-awl-sport-and-awl-hd-or-awl-hd-sport).
 
+## Fork pressure and rebound: RockShox
+
+RockShox prints pressure by rider weight and fork travel, and its TrailHead site has the formula behind the chart. The
+catalog stores that formula as lines over weight for each group of travels (`by_weight`, read 2026-12-22 from the
+`tuneModels` data on each fork's TrailHead tuning page). A test compares it with values from RockShox's printed charts:
+every pressure is within 1 psi. The app uses the lines from 80 to 260 lb and holds the end value outside that.
+
+- **E-bike:** the chart says "E-Bikes add 10 psi" (`ebike_psi`). Rebound does not change.
+- **Rebound:** clicks out from fully closed, by weight and travel, at most 17.
+- **Compression:** RockShox starts both dials in the middle, which it marks 0 on the newer parts. The app counts from
+  closed, so the middle is HSC 2 and LSC 7 clicks out.
+- **Sag:** the manual sets these forks by the chart and not by sag, and gives 20–30% as the general range. The app's
+  target is 20%.
+- **2027 ZEB and Lyrik** have the Linear XL air spring, with pressures about twice those of the earlier forks.
+- **Pike:** the 2023–2024 chart is 5 psi lower than the 2025–2027 one.
+
+Maximum pressure: ZEB 148 psi and Lyrik and Pike 163 psi (DebonAir+), 300 psi for Linear XL. The 2024 chart gives the
+Pike 194 psi at 120 mm; the app keeps 163 for every travel.
+
+Sources: the front suspension specification sheets for 2024 to 2027, the
+[suspension manual](https://docs.sram.com/en-US/publications/5ODr3E6BhL1uWDnWhq4ATB) and the TrailHead page linked
+from each part. The 2023 model year is included because TrailHead lists the same model codes; its own sheet was not
+checked.
+
 ## Shock pressure
 
 FOX publishes no chart for its rear shocks: "Start by setting the shock air pressure (psi) to match your body weight
@@ -34,6 +58,11 @@ the final pressure.
 Starting rebound by air pressure (`rebound_by_psi`) is FOX's table from the FLOAT X manual
 ([2026](https://tech.ridefox.com/bike/owners-manuals/3098/shock--2026-float-sl-and-float-x)); the Float X Factory
 uses the same table as the Float X Performance.
+
+RockShox gives the same pressure rule (rider weight with gear in lb as psi) with 30% sag, ±5%. Starting rebound is
+TrailHead's formula: fully open at 80 lb, 1 click out at 320 lb, a straight line between, with 15 lb added for an e-bike.
+Compression starts in the middle, 2 clicks out. The Vivid's maximum is 360 psi, or 300 psi with 5 or 6 Bottomless
+Tokens. No maximum was found for the Super Deluxe; the app stops at 350 psi, the limit of RockShox's shock pump.
 
 ## Dials
 
@@ -47,6 +76,18 @@ uses the same table as the Float X Performance.
 | FLOAT Performance | 2-position lever; rebound 12 clicks |
 | FLOAT Rhythm | Rebound only; FOX publishes no manual, so no click count or starting point |
 | FLOAT X2 (2026 on) | HSC 8, LSC 16, HSR 8, LSR 16, optional lever; starting clicks for all four by air pressure |
+| ZEB, Lyrik, Pike Ultimate and Select+ (Charger 3, 3.1, 3.2 RC2) | HSC 5 positions (4 clicks), LSC 15 (14 clicks), rebound 18 (17 clicks) |
+| Super Deluxe Ultimate RC2T | HSC and LSC 5 positions each (4 clicks); rebound 15 (14 clicks; RockShox lists 14–15 before 2027); Threshold lever |
+| Vivid Ultimate RC2T | HSC and LSC 5 positions each (4 clicks); rebound 20 (19 clicks); Threshold lever |
+
+RockShox counts positions; the app counts clicks from closed, so its highest number is one lower. TrailHead counts the
+same way. The fork's count of 18 is from a search summary of RockShox's support FAQ, which refuses automated reads; it
+agrees with TrailHead's limit of 17. On a dial with 4 clicks, Symptoms and the riding styles move one click at a time.
+
+On the RC2T shocks HSC is a 3 mm hex socket and LSC a knob of its own, so the app draws two dials. Rebound is a ring below the
+eyelet on the 2023–2026 Super Deluxe and a knob on the 2027 one. RockShox's manual highlights parts in its own colors,
+so the knob colors in the app are not confirmed. The bottom-out adjusters (2027 ZEB and Lyrik Ultimate, Vivid) are not
+in the app. These shocks have no location drawing yet.
 
 Shapes, from the drawings in the 2026 manuals (checked 2026-12-21): the Float X2 compression adjusters are hex
 sockets (HSC 6 mm, LSC 3 mm) and so is its LSR (3 mm), while its HSR is a knob; the GRIP and RAIL levers turn around
@@ -75,6 +116,5 @@ The catalog's `sizes` list the common ones; the first is the default.
 
 ## Still to add (Zote task 5cstspri)
 
-RockShox (ZEB, Lyrik, Pike, Super Deluxe, Vivid), FOX 34 and 40, Marzocchi, and others. The RockShox values researched
-for ZevoSync (TrailHead starting points, dial ranges) are in `~/Avinox/docs/BIKES.md`, "Custom fork or shock"; note
-that TrailHead's numbers there are its e-bike values.
+RockShox Select+ and Select shocks (RCT, RT), Select and Base forks (Charger RC, Delta RC), FOX 34 and 40, Marzocchi,
+and others.

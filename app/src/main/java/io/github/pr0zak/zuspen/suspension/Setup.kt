@@ -12,7 +12,7 @@ data class Kit(val fork: Part, val shock: Part) {
     fun adj(fork: Boolean, id: String): Adj? = adjs.firstOrNull { it.fork == fork && it.a.id == id }
     fun part(fork: Boolean): Part = if (fork) this.fork else shock
 
-    /** The other knob of a concentric pair, if any. */
+    /** The other dial of a pair, if any. */
     fun partner(a: Adj): Adj? = a.a.partner?.let { adj(a.fork, it) }
 
     /** Where this pair's setup is kept when the bike gets another fork or shock. */
@@ -51,6 +51,9 @@ data class Adj(val fork: Boolean, val a: Adjuster) {
     val max: Int? get() = a.max
     /** Rebound knobs speed up when opened; compression knobs soften. */
     val rebound: Boolean get() = a.outWord == "faster"
+
+    /** [d] clicks, held to one on a dial with so few clicks that each is a large step (RockShox's five positions). */
+    fun turnBy(d: Int): Int = if ((a.max ?: 99) <= 4) d.coerceIn(-1, 1) else d
 }
 
 /**
@@ -167,15 +170,17 @@ fun parseSetup(o: JSONObject, kit: Kit, d: Setup = defaultSetup(kit)): Setup {
 /**
  * Starting point from rider weight, riding style and, for an [ebike], the maker's e-bike column.
  *
- * Air: the part's chart, else FOX's rule of weight in lb as psi, else the catalog
- * default. Clicks: the chart's row, FOX's table by air pressure, the maker's start,
- * the default, or as in [current]. Then the riding style's offsets.
+ * Air: the part's chart, its lines by weight and travel, else the maker's rule of weight
+ * in lb as psi, else the catalog default. Clicks: the chart's row, the lines by weight,
+ * FOX's table by air pressure, the maker's start, the default, or as in [current].
+ * Then the riding style's offsets.
  */
 fun baseline(kit: Kit, weight: Int, style: String, wheel: String, current: Setup?, ebike: Boolean = current?.ebike ?: false): Setup {
     fun side(fork: Boolean) = if (fork) "fork" else "shock"
     fun psiFor(fork: Boolean): Int {
         val part = kit.part(fork)
         part.chartRow(weight)?.let { return if (ebike) it.psiEbike ?: it.psi else it.psi }
+        part.atWeight(weight, ebike)["psi"]?.let { return it }
         if (part.psiRule == "weight") return weight
         return part.default["psi"] ?: current?.psi(fork) ?: part.sag.psiLo
     }
@@ -184,10 +189,11 @@ fun baseline(kit: Kit, weight: Int, style: String, wheel: String, current: Setup
     for (fork in listOf(true, false)) {
         val part = kit.part(fork)
         val row = part.chartRow(weight)
+        val lines = part.atWeight(weight, ebike)
         val byPsi = part.byPsi(psi.getValue(fork))
         for (a in part.adjusters) {
             val key = "${side(fork)}_${a.id}"
-            val v = row?.clicks?.get(a.id) ?: byPsi?.get(a.id) ?: a.start ?: part.default[a.id] ?: current?.clicks?.get(key)
+            val v = row?.clicks?.get(a.id) ?: lines[a.id] ?: byPsi?.get(a.id) ?: a.start ?: part.default[a.id] ?: current?.clicks?.get(key)
             if (v != null) clicks[key] = v
         }
     }
@@ -196,7 +202,7 @@ fun baseline(kit: Kit, weight: Int, style: String, wheel: String, current: Setup
     fun bump(fork: Boolean, id: String, d: Int) {
         val a = kit.adj(fork, id) ?: return
         val v = clicks[a.key]?.takeIf { it >= 0 } ?: return
-        clicks[a.key] = (v + d).coerceIn(0, a.max ?: 99)
+        clicks[a.key] = (v + a.turnBy(d)).coerceIn(0, a.max ?: 99)
     }
     when (style) {
         "plush" -> { fPsi -= 4; sPsi -= 8; bump(true, "lsc", 2); bump(true, "hsc", 1); bump(false, "lsc", 2) }
@@ -213,6 +219,21 @@ fun baseline(kit: Kit, weight: Int, style: String, wheel: String, current: Setup
         lever = kit.shock.lever?.positions?.first(),
         forkLever = kit.fork.lever?.positions?.first(),
     )
+}
+
+/**
+ * [setup] after [old] changes size to [new] (same fork and shock). A fork or shock still at its starting values
+ * moves to the starting values for the new size; one the rider has changed stays as it is.
+ */
+fun resized(old: Kit, new: Kit, setup: Setup): Setup {
+    val from = baseline(old, setup.weightLbs, setup.style, setup.wheel, setup)
+    val to = baseline(new, setup.weightLbs, setup.style, setup.wheel, setup)
+    return listOf(true, false).fold(setup) { s, fork ->
+        val dials = old.adjs.filter { it.fork == fork }
+        if (s.psi(fork) != from.psi(fork) || dials.any { s.get(it) != from.get(it) }) return@fold s
+        val moved = s.copy(clicks = s.clicks + dials.associate { it.key to to.get(it) })
+        if (fork) moved.copy(forkPsi = to.forkPsi) else moved.copy(shockPsi = to.shockPsi)
+    }
 }
 
 // ---------- Diagnose ----------
@@ -238,21 +259,21 @@ class Symptom(
     /** "Fork LSC 2 clicks firmer". */
     fun action(kit: Kit): String = steps.joinToString(", ") { s ->
         val a = kit.adj(s.fork, s.id)!!
-        val n = abs(s.delta)
+        val n = abs(a.turnBy(s.delta))
         "${a.label} $n ${if (n == 1) "click" else "clicks"} ${if (s.delta < 0) a.a.inWord else a.a.outWord}"
     }
 
     /** Turns each dial; a dial with no known value is left as it is. */
     fun apply(kit: Kit, setup: Setup): Setup = steps.fold(setup) { acc, s ->
         val a = kit.adj(s.fork, s.id)!!
-        if (acc.get(a) < 0) acc else acc.with(a, acc.get(a) + s.delta)
+        if (acc.get(a) < 0) acc else acc.with(a, acc.get(a) + a.turnBy(s.delta))
     }
 
     companion object {
         /** "the fork's inner LSC knob 2 clicks clockwise (firmer)". */
         fun turn(kit: Kit, s: Step): String {
             val a = kit.adj(s.fork, s.id)!!
-            val n = abs(s.delta)
+            val n = abs(a.turnBy(s.delta))
             val dir = if (s.delta < 0) "clockwise (${a.a.inWord})" else "counter-clockwise (${a.a.outWord})"
             return "the ${a.side}'s ${a.a.name} $n ${if (n == 1) "click" else "clicks"} $dir"
         }

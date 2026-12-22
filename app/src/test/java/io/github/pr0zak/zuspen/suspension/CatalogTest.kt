@@ -58,10 +58,14 @@ class CatalogTest {
     }
 
     @Test
-    fun manuals_are_fox_pages_and_only_the_rhythm_has_none() {
+    fun manuals_are_the_makers_pages_and_only_the_rhythm_has_none() {
         val parts = cat.forks + cat.shocks
         assertEquals(listOf("fox-float-rhythm"), parts.filter { it.manuals.isEmpty() }.map { it.id })
-        for (m in parts.flatMap { it.manuals }) assertTrue(m.url, m.url.startsWith("https://tech.ridefox.com/bike/owners-manuals/"))
+        for (p in parts) for (m in p.manuals) {
+            val sites = if (p.id.startsWith("rs-")) listOf("https://docs.sram.com/en-US/publications/", "https://trailhead.rockshox.com/en/product/")
+                else listOf("https://tech.ridefox.com/bike/owners-manuals/")
+            assertTrue(m.url, sites.any { m.url.startsWith(it) })
+        }
     }
 
     @Test
@@ -85,13 +89,13 @@ class CatalogTest {
         assertEquals(
             mapOf("fox-floatx-factory" to Drawing.FloatX, "fox-floatx-performance" to Drawing.FloatX, "fox-float-performance" to Drawing.Float,
                 "fox-float-rhythm" to Drawing.Float, "fox-floatx2-2026" to Drawing.FloatX2),
-            cat.shocks.associate { it.id to it.drawing },
+            cat.shocks.filter { it.drawing != null }.associate { it.id to it.drawing },
         )
         assertThrows(IllegalArgumentException::class.java) { Catalog.parse(text.replace("\"float-x2\"", "\"float-x3\"")) }
         assertThrows(IllegalArgumentException::class.java) { Catalog.parse(text.replace("\"float-x2\"", "\"fork\"")) }
     }
 
-    /** The main screen draws one compression and one rebound tile per part: a single dial, or an outer and inner pair. */
+    /** The main screen draws one compression and one rebound tile per part: a single dial, an outer and inner pair, or two dials of their own. */
     @Test
     fun every_dial_has_a_place_on_the_main_screen() {
         for (kit in cat.forks.map { cat.kit(it.id) } + cat.shocks.map { cat.kit(shockId = it.id) }) {
@@ -99,7 +103,9 @@ class CatalogTest {
                 val where = "${kit.part(group.first).id}, ${if (group.second) "rebound" else "compression"}"
                 if (dials.size == 1) continue
                 assertEquals(where, 2, dials.size)
-                assertEquals(where, 1, dials.count { it.a.outer })
+                // Two dials of their own have no outer one, and are drawn only with a click count.
+                if (dials.none { it.a.outer }) assertTrue(where, dials.all { it.max != null })
+                else assertEquals(where, 1, dials.count { it.a.outer })
                 assertEquals(where, dials[1], kit.partner(dials[0]))
                 assertEquals(where, dials[0], kit.partner(dials[1]))
             }

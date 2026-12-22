@@ -1,6 +1,6 @@
 {
  "version": 2,
- "note": "Forks and shocks Zuspen knows. Click counts are clicks out from fully closed (clockwise). Sources are in docs/PARTS.md. Per part: air_where (the valve), default (dials for a new setup), tips (extra advice for Diagnose; optional), sizes (fork travel or shock stroke in mm it comes in; the first is the default). Per adjuster: name (as it is called in advice), max (null when not published). Fork chart rows: psi is FOX's standard column, psi_ebike its E-Bike+ column where it prints one. Per shock: psi_rule weight (FOX's start: weight in lb as psi) and rebound_by_psi (FOX's starting rebound by air pressure, lo inclusive). A lever can be on a fork or a shock. Per adjuster, tool: the key that turns it, when it is a hex socket and not a knob. Per lever, angles: where the lever points for each position, in degrees clockwise from 12 o'clock, when it turns around a cap. Per part, manuals: the maker's own pages; drawing: the picture that shows where its dials sit (fork, float, float-x or float-x2; leave it out when none fits).",
+ "note": "Forks and shocks Zuspen knows. Click counts are clicks out from fully closed (clockwise). Sources are in docs/PARTS.md. Per part: air_where (the valve), default (dials for a new setup), tips (extra advice for Diagnose; optional), sizes (fork travel or shock stroke in mm it comes in; the first is the default). Per adjuster: name (as it is called in advice), max (null when not published). Fork chart rows: psi is FOX's standard column, psi_ebike its E-Bike+ column where it prints one. Per shock: psi_rule weight (FOX's start: weight in lb as psi) and rebound_by_psi (FOX's starting rebound by air pressure, lo inclusive). A lever can be on a fork or a shock. Per adjuster, tool: the key that turns it, when it is a hex socket and not a knob. Per lever, angles: where the lever points for each position, in degrees clockwise from 12 o'clock, when it turns around a cap. Per part, manuals: the maker's own pages; drawing: the picture that shows where its dials sit (fork, float, float-x or float-x2; leave it out when none fits). Per part, by_weight (RockShox): starting values as straight lines over rider weight in lb, by fork travel (travels), with what an e-bike adds to the pressure (ebike_psi) or to the weight (ebike_lbs).",
  "forks": [
   {
    "id": "fox36-factory-gripx2",
@@ -875,6 +875,815 @@
      "url": "https://tech.ridefox.com/bike/owners-manuals/3166/fork--2027-38mm"
     }
    ]
+  },
+  {
+   "id": "rs-zeb-rc2-2026",
+   "name": "RockShox ZEB Ultimate, Select+ (2023–2026)",
+   "short": "RockShox ZEB",
+   "drawing": "fork",
+   "travel_mm": 170,
+   "air_where": "Schrader valve under the cap, top of the left leg",
+   "sag": {
+    "target_pct": 20,
+    "stroke_mm": 170,
+    "psi_step": 1,
+    "psi_lo": 10,
+    "psi_hi": 148,
+    "mm_step": 1.0,
+    "what": "stanchion",
+    "how": "Slide the O-ring down to the seal. Get on in riding position, standing with weight on the pedals, then step off gently without compressing it. Measure seal to O-ring."
+   },
+   "adjusters": [
+    {
+     "id": "hsc",
+     "short": "HSC",
+     "name": "outer HSC ring",
+     "part": "outer ring",
+     "max": 4,
+     "hue": "blue",
+     "out": "softer",
+     "in": "firmer",
+     "where": "Top of the right fork leg · looking down from the saddle · the middle is 2 clicks out",
+     "what": "High-speed compression: square-edge hits, rocks and drops.",
+     "partner": "lsc",
+     "start": 2
+    },
+    {
+     "id": "lsc",
+     "short": "LSC",
+     "name": "inner LSC knob",
+     "part": "inner knob",
+     "max": 14,
+     "hue": "black",
+     "out": "softer",
+     "in": "firmer",
+     "where": "Top of the right fork leg · looking down from the saddle · the middle is 7 clicks out",
+     "what": "Low-speed compression: brake dive and support in berms.",
+     "partner": "hsc",
+     "start": 7
+    },
+    {
+     "id": "lsr",
+     "short": "Rebound",
+     "name": "rebound knob",
+     "part": "knob",
+     "max": 17,
+     "hue": "red",
+     "out": "faster",
+     "in": "slower",
+     "where": "Bottom of the right fork leg · looking up from below",
+     "what": "Rebound: tracking over chatter and roots, and recovery from hits."
+    }
+   ],
+   "by_weight": [
+    {
+     "travels": [
+      150,
+      160
+     ],
+     "lines": {
+      "psi": [
+       [80, 29.4],
+       [260, 102.2]
+      ],
+      "lsr": [
+       [80, 15.15],
+       [260, 3.37]
+      ]
+     },
+     "ebike_psi": 10
+    },
+    {
+     "travels": [
+      170,
+      180
+     ],
+     "lines": {
+      "psi": [
+       [80, 21.0],
+       [260, 94.3]
+      ],
+      "lsr": [
+       [80, 15.97],
+       [260, 5.25]
+      ]
+     },
+     "ebike_psi": 10
+    },
+    {
+     "travels": [
+      190
+     ],
+     "lines": {
+      "psi": [
+       [80, 12.7],
+       [260, 86.3]
+      ],
+      "lsr": [
+       [85.8, 17.0],
+       [260, 6.62]
+      ]
+     },
+     "ebike_psi": 10
+    }
+   ],
+   "sizes": [
+    170,
+    150,
+    160,
+    180,
+    190
+   ],
+   "manuals": [
+    {
+     "label": "RockShox manual",
+     "url": "https://docs.sram.com/en-US/publications/5ODr3E6BhL1uWDnWhq4ATB"
+    },
+    {
+     "label": "RockShox TrailHead",
+     "url": "https://trailhead.rockshox.com/en/product/FS-ZEB-ULT-A3/tuning/setup"
+    }
+   ]
+  },
+  {
+   "id": "rs-zeb-rc2-2027",
+   "name": "RockShox ZEB Ultimate, Select+ (2027)",
+   "short": "RockShox ZEB",
+   "drawing": "fork",
+   "travel_mm": 170,
+   "air_where": "Schrader valve under the cap, top of the left leg",
+   "sag": {
+    "target_pct": 20,
+    "stroke_mm": 170,
+    "psi_step": 1,
+    "psi_lo": 25,
+    "psi_hi": 300,
+    "mm_step": 1.0,
+    "what": "stanchion",
+    "how": "Slide the O-ring down to the seal. Get on in riding position, standing with weight on the pedals, then step off gently without compressing it. Measure seal to O-ring."
+   },
+   "adjusters": [
+    {
+     "id": "hsc",
+     "short": "HSC",
+     "name": "outer HSC ring",
+     "part": "outer ring",
+     "max": 4,
+     "hue": "blue",
+     "out": "softer",
+     "in": "firmer",
+     "where": "Top of the right fork leg · looking down from the saddle · the middle is 2 clicks out",
+     "what": "High-speed compression: square-edge hits, rocks and drops.",
+     "partner": "lsc",
+     "start": 2
+    },
+    {
+     "id": "lsc",
+     "short": "LSC",
+     "name": "inner LSC knob",
+     "part": "inner knob",
+     "max": 14,
+     "hue": "black",
+     "out": "softer",
+     "in": "firmer",
+     "where": "Top of the right fork leg · looking down from the saddle · the middle is 7 clicks out",
+     "what": "Low-speed compression: brake dive and support in berms.",
+     "partner": "hsc",
+     "start": 7
+    },
+    {
+     "id": "lsr",
+     "short": "Rebound",
+     "name": "rebound knob",
+     "part": "knob",
+     "max": 17,
+     "hue": "red",
+     "out": "faster",
+     "in": "slower",
+     "where": "Bottom of the right fork leg · looking up from below",
+     "what": "Rebound: tracking over chatter and roots, and recovery from hits."
+    }
+   ],
+   "by_weight": [
+    {
+     "travels": [
+      150
+     ],
+     "lines": {
+      "psi": [
+       [80, 62.7],
+       [100, 85.5],
+       [120, 106.3],
+       [140, 125.2],
+       [160, 142.1],
+       [180, 157.0],
+       [200, 170.1],
+       [220, 181.1],
+       [240, 190.3],
+       [260, 197.4]
+      ],
+      "lsr": [
+       [80, 15.15],
+       [260, 3.38]
+      ]
+     },
+     "ebike_psi": 10
+    },
+    {
+     "travels": [
+      160
+     ],
+     "lines": {
+      "psi": [
+       [80, 52.7],
+       [100, 75.5],
+       [120, 96.3],
+       [140, 115.2],
+       [160, 132.1],
+       [180, 147.0],
+       [200, 160.1],
+       [220, 171.1],
+       [240, 180.3],
+       [260, 187.4]
+      ],
+      "lsr": [
+       [80, 15.15],
+       [260, 3.38]
+      ]
+     },
+     "ebike_psi": 10
+    },
+    {
+     "travels": [
+      170
+     ],
+     "lines": {
+      "psi": [
+       [80, 42.7],
+       [100, 65.5],
+       [120, 86.3],
+       [140, 105.2],
+       [160, 122.1],
+       [180, 137.0],
+       [200, 150.1],
+       [220, 161.1],
+       [240, 170.3],
+       [260, 177.4]
+      ],
+      "lsr": [
+       [80, 15.97],
+       [260, 5.25]
+      ]
+     },
+     "ebike_psi": 10
+    },
+    {
+     "travels": [
+      180
+     ],
+     "lines": {
+      "psi": [
+       [80, 32.7],
+       [100, 55.5],
+       [120, 76.3],
+       [140, 95.2],
+       [160, 112.1],
+       [180, 127.0],
+       [200, 140.1],
+       [220, 151.1],
+       [240, 160.3],
+       [260, 167.4]
+      ],
+      "lsr": [
+       [80, 15.97],
+       [260, 5.25]
+      ]
+     },
+     "ebike_psi": 10
+    }
+   ],
+   "sizes": [
+    170,
+    150,
+    160,
+    180
+   ],
+   "note": "The Ultimate's bottom-out adjuster is not in the app.",
+   "manuals": [
+    {
+     "label": "RockShox manual",
+     "url": "https://docs.sram.com/en-US/publications/5ODr3E6BhL1uWDnWhq4ATB"
+    },
+    {
+     "label": "RockShox TrailHead",
+     "url": "https://trailhead.rockshox.com/en/product/FS-ZEB-ULT-B1/tuning/setup"
+    }
+   ]
+  },
+  {
+   "id": "rs-lyrik-rc2-2026",
+   "name": "RockShox Lyrik Ultimate, Select+ (2023–2026)",
+   "short": "RockShox Lyrik",
+   "drawing": "fork",
+   "travel_mm": 160,
+   "air_where": "Schrader valve under the cap, top of the left leg",
+   "sag": {
+    "target_pct": 20,
+    "stroke_mm": 160,
+    "psi_step": 1,
+    "psi_lo": 10,
+    "psi_hi": 163,
+    "mm_step": 1.0,
+    "what": "stanchion",
+    "how": "Slide the O-ring down to the seal. Get on in riding position, standing with weight on the pedals, then step off gently without compressing it. Measure seal to O-ring."
+   },
+   "adjusters": [
+    {
+     "id": "hsc",
+     "short": "HSC",
+     "name": "outer HSC ring",
+     "part": "outer ring",
+     "max": 4,
+     "hue": "blue",
+     "out": "softer",
+     "in": "firmer",
+     "where": "Top of the right fork leg · looking down from the saddle · the middle is 2 clicks out",
+     "what": "High-speed compression: square-edge hits, rocks and drops.",
+     "partner": "lsc",
+     "start": 2
+    },
+    {
+     "id": "lsc",
+     "short": "LSC",
+     "name": "inner LSC knob",
+     "part": "inner knob",
+     "max": 14,
+     "hue": "black",
+     "out": "softer",
+     "in": "firmer",
+     "where": "Top of the right fork leg · looking down from the saddle · the middle is 7 clicks out",
+     "what": "Low-speed compression: brake dive and support in berms.",
+     "partner": "hsc",
+     "start": 7
+    },
+    {
+     "id": "lsr",
+     "short": "Rebound",
+     "name": "rebound knob",
+     "part": "knob",
+     "max": 17,
+     "hue": "red",
+     "out": "faster",
+     "in": "slower",
+     "where": "Bottom of the right fork leg · looking up from below",
+     "what": "Rebound: tracking over chatter and roots, and recovery from hits."
+    }
+   ],
+   "by_weight": [
+    {
+     "travels": [
+      140
+     ],
+     "lines": {
+      "psi": [
+       [80, 40.0],
+       [260, 130.0]
+      ],
+      "lsr": [
+       [80, 15.15],
+       [260, 3.37]
+      ]
+     },
+     "ebike_psi": 10
+    },
+    {
+     "travels": [
+      150,
+      160
+     ],
+     "lines": {
+      "psi": [
+       [80, 30.0],
+       [260, 120.0]
+      ],
+      "lsr": [
+       [80, 15.97],
+       [260, 5.25]
+      ]
+     },
+     "ebike_psi": 10
+    }
+   ],
+   "sizes": [
+    160,
+    140,
+    150
+   ],
+   "manuals": [
+    {
+     "label": "RockShox manual",
+     "url": "https://docs.sram.com/en-US/publications/5ODr3E6BhL1uWDnWhq4ATB"
+    },
+    {
+     "label": "RockShox TrailHead",
+     "url": "https://trailhead.rockshox.com/en/product/FS-LYRK-ULT-D2/tuning/setup"
+    }
+   ]
+  },
+  {
+   "id": "rs-lyrik-rc2-2027",
+   "name": "RockShox Lyrik Ultimate, Select+ (2027)",
+   "short": "RockShox Lyrik",
+   "drawing": "fork",
+   "travel_mm": 160,
+   "air_where": "Schrader valve under the cap, top of the left leg",
+   "sag": {
+    "target_pct": 20,
+    "stroke_mm": 160,
+    "psi_step": 1,
+    "psi_lo": 25,
+    "psi_hi": 300,
+    "mm_step": 1.0,
+    "what": "stanchion",
+    "how": "Slide the O-ring down to the seal. Get on in riding position, standing with weight on the pedals, then step off gently without compressing it. Measure seal to O-ring."
+   },
+   "adjusters": [
+    {
+     "id": "hsc",
+     "short": "HSC",
+     "name": "outer HSC ring",
+     "part": "outer ring",
+     "max": 4,
+     "hue": "blue",
+     "out": "softer",
+     "in": "firmer",
+     "where": "Top of the right fork leg · looking down from the saddle · the middle is 2 clicks out",
+     "what": "High-speed compression: square-edge hits, rocks and drops.",
+     "partner": "lsc",
+     "start": 2
+    },
+    {
+     "id": "lsc",
+     "short": "LSC",
+     "name": "inner LSC knob",
+     "part": "inner knob",
+     "max": 14,
+     "hue": "black",
+     "out": "softer",
+     "in": "firmer",
+     "where": "Top of the right fork leg · looking down from the saddle · the middle is 7 clicks out",
+     "what": "Low-speed compression: brake dive and support in berms.",
+     "partner": "hsc",
+     "start": 7
+    },
+    {
+     "id": "lsr",
+     "short": "Rebound",
+     "name": "rebound knob",
+     "part": "knob",
+     "max": 17,
+     "hue": "red",
+     "out": "faster",
+     "in": "slower",
+     "where": "Bottom of the right fork leg · looking up from below",
+     "what": "Rebound: tracking over chatter and roots, and recovery from hits."
+    }
+   ],
+   "by_weight": [
+    {
+     "travels": [
+      140
+     ],
+     "lines": {
+      "psi": [
+       [80, 66.2],
+       [100, 91.4],
+       [120, 113.7],
+       [140, 133.1],
+       [160, 149.6],
+       [180, 163.1],
+       [200, 173.8],
+       [220, 181.5],
+       [240, 186.3],
+       [260, 188.2]
+      ],
+      "lsr": [
+       [80, 15.15],
+       [260, 3.38]
+      ]
+     },
+     "ebike_psi": 10
+    },
+    {
+     "travels": [
+      150
+     ],
+     "lines": {
+      "psi": [
+       [80, 56.2],
+       [100, 81.4],
+       [120, 103.7],
+       [140, 123.1],
+       [160, 139.6],
+       [180, 153.1],
+       [200, 163.8],
+       [220, 171.5],
+       [240, 176.3],
+       [260, 178.2]
+      ],
+      "lsr": [
+       [80, 15.15],
+       [260, 3.38]
+      ]
+     },
+     "ebike_psi": 10
+    },
+    {
+     "travels": [
+      160
+     ],
+     "lines": {
+      "psi": [
+       [80, 46.2],
+       [100, 71.4],
+       [120, 93.7],
+       [140, 113.1],
+       [160, 129.6],
+       [180, 143.1],
+       [200, 153.8],
+       [220, 161.5],
+       [240, 166.3],
+       [260, 168.2]
+      ],
+      "lsr": [
+       [80, 15.97],
+       [260, 5.25]
+      ]
+     },
+     "ebike_psi": 10
+    },
+    {
+     "travels": [
+      170
+     ],
+     "lines": {
+      "psi": [
+       [80, 36.2],
+       [100, 61.4],
+       [120, 83.7],
+       [140, 103.1],
+       [160, 119.6],
+       [180, 133.1],
+       [200, 143.8],
+       [220, 151.5],
+       [240, 156.3],
+       [260, 158.2]
+      ],
+      "lsr": [
+       [80, 15.97],
+       [260, 5.25]
+      ]
+     },
+     "ebike_psi": 10
+    }
+   ],
+   "sizes": [
+    160,
+    140,
+    150,
+    170
+   ],
+   "note": "The Ultimate's bottom-out adjuster is not in the app.",
+   "manuals": [
+    {
+     "label": "RockShox manual",
+     "url": "https://docs.sram.com/en-US/publications/5ODr3E6BhL1uWDnWhq4ATB"
+    },
+    {
+     "label": "RockShox TrailHead",
+     "url": "https://trailhead.rockshox.com/en/product/FS-LYRK-ULT-E1/tuning/setup"
+    }
+   ]
+  },
+  {
+   "id": "rs-pike-rc2-2024",
+   "name": "RockShox Pike Ultimate, Select+ (2023–2024)",
+   "short": "RockShox Pike",
+   "drawing": "fork",
+   "travel_mm": 140,
+   "air_where": "Schrader valve under the cap, top of the left leg",
+   "sag": {
+    "target_pct": 20,
+    "stroke_mm": 140,
+    "psi_step": 1,
+    "psi_lo": 10,
+    "psi_hi": 163,
+    "mm_step": 1.0,
+    "what": "stanchion",
+    "how": "Slide the O-ring down to the seal. Get on in riding position, standing with weight on the pedals, then step off gently without compressing it. Measure seal to O-ring."
+   },
+   "adjusters": [
+    {
+     "id": "hsc",
+     "short": "HSC",
+     "name": "outer HSC ring",
+     "part": "outer ring",
+     "max": 4,
+     "hue": "blue",
+     "out": "softer",
+     "in": "firmer",
+     "where": "Top of the right fork leg · looking down from the saddle · the middle is 2 clicks out",
+     "what": "High-speed compression: square-edge hits, rocks and drops.",
+     "partner": "lsc",
+     "start": 2
+    },
+    {
+     "id": "lsc",
+     "short": "LSC",
+     "name": "inner LSC knob",
+     "part": "inner knob",
+     "max": 14,
+     "hue": "black",
+     "out": "softer",
+     "in": "firmer",
+     "where": "Top of the right fork leg · looking down from the saddle · the middle is 7 clicks out",
+     "what": "Low-speed compression: brake dive and support in berms.",
+     "partner": "hsc",
+     "start": 7
+    },
+    {
+     "id": "lsr",
+     "short": "Rebound",
+     "name": "rebound knob",
+     "part": "knob",
+     "max": 17,
+     "hue": "red",
+     "out": "faster",
+     "in": "slower",
+     "where": "Bottom of the right fork leg · looking up from below",
+     "what": "Rebound: tracking over chatter and roots, and recovery from hits."
+    }
+   ],
+   "by_weight": [
+    {
+     "travels": [
+      120
+     ],
+     "lines": {
+      "psi": [
+       [80, 35.0],
+       [260, 125.0]
+      ],
+      "lsr": [
+       [80, 15.15],
+       [260, 3.38]
+      ]
+     },
+     "ebike_psi": 10
+    },
+    {
+     "travels": [
+      130,
+      140
+     ],
+     "lines": {
+      "psi": [
+       [80, 25.0],
+       [260, 115.0]
+      ],
+      "lsr": [
+       [80, 15.97],
+       [260, 5.25]
+      ]
+     },
+     "ebike_psi": 10
+    }
+   ],
+   "sizes": [
+    140,
+    120,
+    130
+   ],
+   "manuals": [
+    {
+     "label": "RockShox manual",
+     "url": "https://docs.sram.com/en-US/publications/5ODr3E6BhL1uWDnWhq4ATB"
+    },
+    {
+     "label": "RockShox TrailHead",
+     "url": "https://trailhead.rockshox.com/en/product/FS-PIKE-ULT-C1/tuning/setup"
+    }
+   ]
+  },
+  {
+   "id": "rs-pike-rc2-2027",
+   "name": "RockShox Pike Ultimate, Select+ (2025–2027)",
+   "short": "RockShox Pike",
+   "drawing": "fork",
+   "travel_mm": 140,
+   "air_where": "Schrader valve under the cap, top of the left leg",
+   "sag": {
+    "target_pct": 20,
+    "stroke_mm": 140,
+    "psi_step": 1,
+    "psi_lo": 10,
+    "psi_hi": 163,
+    "mm_step": 1.0,
+    "what": "stanchion",
+    "how": "Slide the O-ring down to the seal. Get on in riding position, standing with weight on the pedals, then step off gently without compressing it. Measure seal to O-ring."
+   },
+   "adjusters": [
+    {
+     "id": "hsc",
+     "short": "HSC",
+     "name": "outer HSC ring",
+     "part": "outer ring",
+     "max": 4,
+     "hue": "blue",
+     "out": "softer",
+     "in": "firmer",
+     "where": "Top of the right fork leg · looking down from the saddle · the middle is 2 clicks out",
+     "what": "High-speed compression: square-edge hits, rocks and drops.",
+     "partner": "lsc",
+     "start": 2
+    },
+    {
+     "id": "lsc",
+     "short": "LSC",
+     "name": "inner LSC knob",
+     "part": "inner knob",
+     "max": 14,
+     "hue": "black",
+     "out": "softer",
+     "in": "firmer",
+     "where": "Top of the right fork leg · looking down from the saddle · the middle is 7 clicks out",
+     "what": "Low-speed compression: brake dive and support in berms.",
+     "partner": "hsc",
+     "start": 7
+    },
+    {
+     "id": "lsr",
+     "short": "Rebound",
+     "name": "rebound knob",
+     "part": "knob",
+     "max": 17,
+     "hue": "red",
+     "out": "faster",
+     "in": "slower",
+     "where": "Bottom of the right fork leg · looking up from below",
+     "what": "Rebound: tracking over chatter and roots, and recovery from hits."
+    }
+   ],
+   "by_weight": [
+    {
+     "travels": [
+      120
+     ],
+     "lines": {
+      "psi": [
+       [80, 40.0],
+       [260, 130.0]
+      ],
+      "lsr": [
+       [80, 15.15],
+       [260, 3.37]
+      ]
+     },
+     "ebike_psi": 10
+    },
+    {
+     "travels": [
+      130,
+      140
+     ],
+     "lines": {
+      "psi": [
+       [80, 30.0],
+       [260, 120.0]
+      ],
+      "lsr": [
+       [80, 15.97],
+       [260, 5.25]
+      ]
+     },
+     "ebike_psi": 10
+    }
+   ],
+   "sizes": [
+    140,
+    120,
+    130
+   ],
+   "manuals": [
+    {
+     "label": "RockShox manual",
+     "url": "https://docs.sram.com/en-US/publications/5ODr3E6BhL1uWDnWhq4ATB"
+    },
+    {
+     "label": "RockShox TrailHead",
+     "url": "https://trailhead.rockshox.com/en/product/FS-PIKE-ULT-C2/tuning/setup"
+    }
+   ]
   }
  ],
  "shocks": [
@@ -1476,6 +2285,326 @@
     {
      "label": "FOX manual 2027",
      "url": "https://tech.ridefox.com/bike/owners-manuals/3183/shock--2027-float-x2"
+    }
+   ]
+  },
+  {
+   "id": "rs-superdeluxe-rc2t-2026",
+   "name": "RockShox Super Deluxe Ultimate RC2T (2023–2026)",
+   "short": "Super Deluxe",
+   "air_where": "Schrader valve on the air can",
+   "sag": {
+    "target_pct": 30,
+    "stroke_mm": 55,
+    "psi_step": 5,
+    "psi_lo": 50,
+    "psi_hi": 350,
+    "mm_step": 0.5,
+    "what": "shaft",
+    "how": "Threshold lever OPEN. Slide the O-ring to the air-can seal, sit in riding position for a few seconds, step off gently. Measure seal to O-ring."
+   },
+   "psi_rule": "weight",
+   "lever": {
+    "label": "Threshold lever",
+    "positions": [
+     "OPEN",
+     "PEDAL"
+    ]
+   },
+   "tips": {
+    "bottoming": "For the Super Deluxe, add a Bottomless Token to the air can."
+   },
+   "adjusters": [
+    {
+     "id": "hsc",
+     "short": "HSC",
+     "name": "HSC adjuster (3 mm hex)",
+     "part": "socket",
+     "max": 4,
+     "hue": "black",
+     "out": "softer",
+     "in": "firmer",
+     "where": "Hex socket marked HSC, above the reservoir · the middle is 2 clicks out",
+     "what": "High-speed compression: square-edge hits and landings.",
+     "partner": "lsc",
+     "start": 2,
+     "tool": "3 mm hex"
+    },
+    {
+     "id": "lsc",
+     "short": "LSC",
+     "name": "LSC knob",
+     "part": "knob",
+     "max": 4,
+     "hue": "black",
+     "out": "softer",
+     "in": "firmer",
+     "where": "Knurled knob on the end of the damper housing, opposite the Threshold lever · the middle is 2 clicks out",
+     "what": "Low-speed compression: pedal support and squat under power.",
+     "partner": "hsc",
+     "start": 2
+    },
+    {
+     "id": "lsr",
+     "short": "LSR",
+     "name": "rebound ring",
+     "part": "ring",
+     "max": 14,
+     "hue": "red",
+     "out": "faster",
+     "in": "slower",
+     "where": "Ring around the shock, below the eyelet at the reservoir end",
+     "what": "Rebound: how fast the rear wheel comes back to the ground."
+    }
+   ],
+   "by_weight": [
+    {
+     "lines": {
+      "lsr": [
+       [80, 14],
+       [320, 1]
+      ]
+     },
+     "ebike_lbs": 15
+    }
+   ],
+   "sizes": [
+    55,
+    37.5,
+    40,
+    42.5,
+    45,
+    47.5,
+    50,
+    52.5,
+    57.5,
+    60,
+    62.5,
+    65
+   ],
+   "manuals": [
+    {
+     "label": "RockShox manual",
+     "url": "https://docs.sram.com/en-US/publications/5ODr3E6BhL1uWDnWhq4ATB"
+    },
+    {
+     "label": "RockShox TrailHead",
+     "url": "https://trailhead.rockshox.com/en/product/RS-SDLX-ULT-C2/tuning/setup"
+    }
+   ]
+  },
+  {
+   "id": "rs-superdeluxe-rc2t-2027",
+   "name": "RockShox Super Deluxe Ultimate RC2T (2027)",
+   "short": "Super Deluxe",
+   "air_where": "Schrader valve on the air can",
+   "sag": {
+    "target_pct": 30,
+    "stroke_mm": 55,
+    "psi_step": 5,
+    "psi_lo": 50,
+    "psi_hi": 350,
+    "mm_step": 0.5,
+    "what": "shaft",
+    "how": "Threshold lever OPEN. Slide the O-ring to the air-can seal, sit in riding position for a few seconds, step off gently. Measure seal to O-ring."
+   },
+   "psi_rule": "weight",
+   "lever": {
+    "label": "Threshold lever",
+    "positions": [
+     "OPEN",
+     "PEDAL"
+    ]
+   },
+   "tips": {
+    "bottoming": "For the Super Deluxe, add a Bottomless Token to the air can."
+   },
+   "adjusters": [
+    {
+     "id": "hsc",
+     "short": "HSC",
+     "name": "HSC adjuster (3 mm hex)",
+     "part": "socket",
+     "max": 4,
+     "hue": "black",
+     "out": "softer",
+     "in": "firmer",
+     "where": "Hex socket marked HSC, above the reservoir · the middle is 2 clicks out",
+     "what": "High-speed compression: square-edge hits and landings.",
+     "partner": "lsc",
+     "start": 2,
+     "tool": "3 mm hex"
+    },
+    {
+     "id": "lsc",
+     "short": "LSC",
+     "name": "LSC knob",
+     "part": "knob",
+     "max": 4,
+     "hue": "black",
+     "out": "softer",
+     "in": "firmer",
+     "where": "Knurled knob on the end of the damper housing, opposite the Threshold lever · the middle is 2 clicks out",
+     "what": "Low-speed compression: pedal support and squat under power.",
+     "partner": "hsc",
+     "start": 2
+    },
+    {
+     "id": "lsr",
+     "short": "LSR",
+     "name": "rebound knob",
+     "part": "knob",
+     "max": 14,
+     "hue": "red",
+     "out": "faster",
+     "in": "slower",
+     "where": "Knob on the shock body, beside the Threshold lever",
+     "what": "Rebound: how fast the rear wheel comes back to the ground."
+    }
+   ],
+   "by_weight": [
+    {
+     "lines": {
+      "lsr": [
+       [80, 14],
+       [320, 1]
+      ]
+     },
+     "ebike_lbs": 15
+    }
+   ],
+   "sizes": [
+    55,
+    37.5,
+    40,
+    42.5,
+    45,
+    47.5,
+    50,
+    52.5,
+    57.5,
+    60,
+    62.5,
+    65
+   ],
+   "manuals": [
+    {
+     "label": "RockShox manual",
+     "url": "https://docs.sram.com/en-US/publications/5ODr3E6BhL1uWDnWhq4ATB"
+    },
+    {
+     "label": "RockShox TrailHead",
+     "url": "https://trailhead.rockshox.com/en/product/RS-SDLX-ULT-D1/tuning/setup"
+    }
+   ]
+  },
+  {
+   "id": "rs-vivid-rc2t",
+   "name": "RockShox Vivid Ultimate RC2T (2024–2027)",
+   "short": "Vivid",
+   "air_where": "Schrader valve on the air can",
+   "sag": {
+    "target_pct": 30,
+    "stroke_mm": 55,
+    "psi_step": 5,
+    "psi_lo": 50,
+    "psi_hi": 360,
+    "mm_step": 0.5,
+    "what": "shaft",
+    "how": "Threshold lever OPEN. Slide the O-ring to the air-can seal, sit in riding position for a few seconds, step off gently. Measure seal to O-ring."
+   },
+   "psi_rule": "weight",
+   "lever": {
+    "label": "Threshold lever",
+    "positions": [
+     "OPEN",
+     "PEDAL"
+    ]
+   },
+   "tips": {
+    "bottoming": "For the Vivid, add a Bottomless Token to the air can."
+   },
+   "adjusters": [
+    {
+     "id": "hsc",
+     "short": "HSC",
+     "name": "HSC adjuster (3 mm hex)",
+     "part": "socket",
+     "max": 4,
+     "hue": "black",
+     "out": "softer",
+     "in": "firmer",
+     "where": "Hex socket marked HSC, above the reservoir · the middle is 2 clicks out",
+     "what": "High-speed compression: square-edge hits and landings.",
+     "partner": "lsc",
+     "start": 2,
+     "tool": "3 mm hex"
+    },
+    {
+     "id": "lsc",
+     "short": "LSC",
+     "name": "LSC knob",
+     "part": "knob",
+     "max": 4,
+     "hue": "black",
+     "out": "softer",
+     "in": "firmer",
+     "where": "Knurled knob on the end of the damper housing, opposite the Threshold lever · the middle is 2 clicks out",
+     "what": "Low-speed compression: pedal support and squat under power.",
+     "partner": "hsc",
+     "start": 2
+    },
+    {
+     "id": "lsr",
+     "short": "LSR",
+     "name": "rebound knob",
+     "part": "knob",
+     "max": 19,
+     "hue": "red",
+     "out": "faster",
+     "in": "slower",
+     "where": "Knob beside the eyelet at the air-can end",
+     "what": "Rebound: how fast the rear wheel comes back to the ground."
+    }
+   ],
+   "by_weight": [
+    {
+     "lines": {
+      "lsr": [
+       [80, 19],
+       [320, 1]
+      ]
+     },
+     "ebike_lbs": 15
+    }
+   ],
+   "sizes": [
+    55,
+    37.5,
+    40,
+    42.5,
+    45,
+    47.5,
+    50,
+    52.5,
+    57.5,
+    60,
+    62.5,
+    65,
+    67.5,
+    70,
+    72.5,
+    75
+   ],
+   "note": "The bottom-out adjuster is not in the app. RockShox's maximum pressure is 300 psi with 5 or 6 Bottomless Tokens.",
+   "manuals": [
+    {
+     "label": "RockShox manual",
+     "url": "https://docs.sram.com/en-US/publications/5ODr3E6BhL1uWDnWhq4ATB"
+    },
+    {
+     "label": "RockShox TrailHead",
+     "url": "https://trailhead.rockshox.com/en/product/RS-VIVD-ULT-D1/tuning/setup"
     }
    ]
   }

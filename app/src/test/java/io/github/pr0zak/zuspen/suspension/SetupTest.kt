@@ -160,6 +160,66 @@ class SetupTest {
         assertEquals(listOf(9, 5, 9, 4), listOf(s.v(k, "shock_lsr"), s.v(k, "shock_hsr"), s.v(k, "shock_lsc"), s.v(k, "shock_hsc")))  // 160-180 psi row
     }
 
+    /** RockShox's 2026 and 2027 specification sheets: the pressures at 120, 140, 160, 180, 200 and 220 lb. */
+    @Test
+    fun rockshox_fork_pressure_follows_the_printed_chart_for_the_travel() {
+        val charts = mapOf(
+            ("rs-zeb-rc2-2026" to 160.0) to listOf(45, 54, 62, 70, 78, 87), ("rs-zeb-rc2-2026" to 170.0) to listOf(37, 45, 54, 62, 70, 78),
+            ("rs-zeb-rc2-2026" to 190.0) to listOf(29, 37, 46, 54, 62, 70), ("rs-zeb-rc2-2027" to 150.0) to listOf(106, 125, 142, 157, 170, 181),
+            ("rs-zeb-rc2-2027" to 180.0) to listOf(76, 95, 112, 127, 140, 151), ("rs-lyrik-rc2-2026" to 140.0) to listOf(60, 70, 80, 90, 100, 110),
+            ("rs-lyrik-rc2-2026" to 160.0) to listOf(50, 60, 70, 80, 90, 100), ("rs-lyrik-rc2-2027" to 170.0) to listOf(84, 103, 120, 133, 144, 151),
+            ("rs-pike-rc2-2024" to 120.0) to listOf(55, 65, 75, 85, 95, 105), ("rs-pike-rc2-2027" to 140.0) to listOf(50, 60, 70, 80, 90, 100),
+        )
+        for ((fork, psi) in charts) {
+            val k = cat.kit(fork.first, travel = fork.second)
+            listOf(120, 140, 160, 180, 200, 220).zip(psi).forEach { (lb, want) ->
+                assertEquals("$fork at $lb lb", want.toDouble(), baseline(k, lb, "balanced", "29", null).forkPsi.toDouble(), 1.0)
+                assertEquals("$fork at $lb lb, e-bike", want + 10.0, baseline(k, lb, "balanced", "29", null, ebike = true).forkPsi.toDouble(), 1.0)
+            }
+        }
+    }
+
+    @Test
+    fun rockshox_rebound_comes_from_weight_and_compression_starts_in_the_middle() {
+        val k = cat.kit("rs-zeb-rc2-2026", "rs-vivid-rc2t")
+        val s = baseline(k, 180, "balanced", "29", null)
+        assertEquals(listOf(2, 7, 10), listOf("fork_hsc", "fork_lsc", "fork_lsr").map { s.v(k, it) })
+        assertEquals(listOf(2, 2, 12), listOf("shock_hsc", "shock_lsc", "shock_lsr").map { s.v(k, it) })
+        assertEquals(180, s.shockPsi)
+        // An e-bike counts as 15 lb more for the shock's rebound, and changes nothing on the fork's.
+        val e = baseline(k, 180, "balanced", "29", null, ebike = true)
+        assertEquals(listOf(10, 10), listOf(e.v(k, "fork_lsr"), e.v(k, "shock_lsr")))
+        // Past the ends of the lines.
+        assertEquals(1, baseline(k, 400, "balanced", "29", null).v(k, "shock_lsr"))
+        assertEquals(17, baseline(cat.kit("rs-zeb-rc2-2026", travel = 190.0), 60, "balanced", "29", null).let { it.get(cat.kit("rs-zeb-rc2-2026").adj("fork_lsr")!!) })
+    }
+
+    @Test
+    fun five_position_dials_move_one_click_at_a_time() {
+        val k = cat.kit("rs-zeb-rc2-2026", "rs-superdeluxe-rc2t-2026")
+        val park = baseline(k, 180, "park", "29", null)
+        assertEquals(listOf(1, 4), listOf("fork_hsc", "fork_lsc").map { park.v(k, it) })
+        assertEquals(1, baseline(k, 180, "enduro", "29", null).v(k, "shock_lsc"))
+        val harsh = SYMPTOMS.first { it.id == "harsh_hands" }
+        assertEquals("Fork HSC 1 click softer", harsh.action(k))
+        assertTrue(harsh.remedy(k).contains("1 click counter-clockwise"))
+        assertEquals(2, harsh.apply(k, park).v(k, "fork_hsc"))
+    }
+
+    @Test
+    fun a_new_travel_moves_only_untouched_starting_values() {
+        val a = cat.kit("rs-zeb-rc2-2026", travel = 170.0)
+        val b = cat.kit("rs-zeb-rc2-2026", travel = 150.0)
+        val s = baseline(a, 180, "balanced", "29", null)
+        assertEquals(62 to 70, s.forkPsi to resized(a, b, s).forkPsi)
+        assertEquals(baseline(b, 180, "balanced", "29", null), resized(a, b, s))
+        val own = s.copy(forkPsi = 65)
+        assertEquals(own, resized(a, b, own))
+        // FOX's charts do not depend on travel.
+        val fox = defaultSetup(kit)
+        assertEquals(fox, resized(kit, cat.kit(travel = 150.0), fox))
+    }
+
     @Test
     fun odd_sizes_and_nulls_are_ignored() {
         for (bad in listOf(Double.NaN, Double.POSITIVE_INFINITY, 0.0, 5.0, 1e9)) {
