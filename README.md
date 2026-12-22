@@ -94,7 +94,9 @@ Setups, profiles and sag readings are kept on the phone; Android backup is off. 
 the Android Keystore. Ask AI sends the question to the chosen AI with the setup: fork and shock models, travel and
 stroke, dials and levers, volume spacers, sag readings with their dates, rider weight, riding style, wheels, the e-bike setting and
 the active profile's name. Gemini Nano answers on the phone. The daily update check asks GitHub for this repo's list of releases and sends nothing
-about the rider or the bikes. The app has no account and no analytics.
+about the rider or the bikes. The app has no account and no analytics of its own;
+Google's ML Kit, the library behind Gemini Nano, sends Google diagnostics about the device and its own use. The full
+[privacy policy](docs/PRIVACY.md) lists what is sent and to whom.
 
 ## Build
 
