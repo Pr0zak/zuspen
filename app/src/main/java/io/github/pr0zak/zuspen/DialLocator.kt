@@ -37,7 +37,7 @@ import io.github.pr0zak.zuspen.suspension.Part
  * Where a dial sits on the fork or shock: a small drawing of the part with that dial lit and
  * the rest dimmed, shown inside an open dial.
  *
- * The drawings are Zuspen's own, simplified from the shapes in FOX's manuals, with no maker's
+ * The drawings are Zuspen's own, simplified from the makers' manuals and photos, with no maker's
  * logo. Each is drawn in a space 300 wide and 556 high and scaled to fit. The fork is seen
  * from the saddle, so its right leg is on the right.
  */
@@ -83,33 +83,50 @@ fun DialLocator(part: Part, adj: Adj?, modifier: Modifier = Modifier) {
         Canvas(Modifier.fillMaxWidth().aspectRatio(DRAW_W / DRAW_H)) {
             val k = size.width / DRAW_W
             withTransform({ scale(k, k, Offset.Zero) }) {
-                val pen = Pen(this, ink, reboundLit = adj?.rebound)
+                val pen = Pen(this, ink, reboundLit = adj?.rebound, lit = adj?.a?.id)
+                fun hue(id: String) = part.adjuster(id)?.let { Adj(part.fork, it).hue }
                 fun hue(rebound: Boolean) = part.adjusters.map { Adj(part.fork, it) }.firstOrNull { it.rebound == rebound }?.hue
                 val lever = part.lever != null
                 val compression = part.adjusters.any { it.id == "lsc" || it.id == "hsc" }
                 when (drawing) {
                     Drawing.Fork -> pen.fork(compression, hue(false) ?: DialHue.Black, hue(true) ?: DialHue.Red, hueOf(part.airHue), hueOf(part.lever?.hue ?: "black"))
-                    Drawing.FloatX -> pen.floatX(compression, lever)
+                    Drawing.DualCrown -> pen.dualCrown(hue("hsc"), hue("lsc") ?: DialHue.Black, hue(true) ?: DialHue.Red, hueOf(part.airHue))
+                    // The Bomber Air has the Float X's shape, with a gray dial where that has a knob and a lever.
+                    Drawing.FloatX -> pen.floatX(compression, lever, part.lever?.hue?.takeIf { it != "black" }?.let { hueOf(it) })
                     Drawing.FloatX2 -> pen.floatX2()
                     Drawing.Float -> pen.float(lever)
+                    Drawing.SuperDeluxe -> pen.superDeluxe(ring = true, hue("hsc"), hue("lsc"), lscByLever = false, lever, hue(true) ?: DialHue.BlackRebound)
+                    // Without an HSC dial, the LSC dial of the newer shocks is behind the lever.
+                    Drawing.SuperDeluxe2027 -> pen.superDeluxe(ring = false, hue("hsc"), hue("lsc"), lscByLever = hue("hsc") == null, lever, hue(true) ?: DialHue.BlackRed)
+                    Drawing.Vivid -> pen.vivid(hue("hsc"), hue("lsc"), lscByLever = hue("hsc") == null, lever, hue(true) ?: DialHue.BlackRed)
+                    Drawing.Deluxe -> pen.deluxe(lever, hue(true) ?: DialHue.BlackRed)
                 }
             }
         }
-        if (drawing == Drawing.Fork) Text("From the saddle", fontSize = 10.5.sp, lineHeight = 13.sp, color = c.ink2, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 7.dp))
+        val view = when (drawing) {
+            Drawing.Fork, Drawing.DualCrown -> "From the saddle"
+            Drawing.SuperDeluxe, Drawing.SuperDeluxe2027, Drawing.Vivid -> "From the reservoir side"
+            else -> null
+        }
+        if (view != null) Text(view, fontSize = 10.5.sp, lineHeight = 13.sp, color = c.ink2, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 7.dp))
     }
 }
 
 /** Outlines already parsed, by their path data; only touched while drawing, on the main thread. */
 private val PATHS = HashMap<String, Path>()
 
-/** Shape helpers in the drawing's own space. [reboundLit]: the rebound dial is the lit one, or the compression dial, or (null) neither. */
-private class Pen(val s: DrawScope, val ink: PartInk, val reboundLit: Boolean?) {
+/** Shape helpers in the drawing's own space. [reboundLit]: the rebound dial is the lit one, or the compression dial, or (null) neither. [lit] is that dial's id. */
+private class Pen(val s: DrawScope, val ink: PartInk, val reboundLit: Boolean?, val lit: String? = null) {
     /** Opacity of the shapes drawn next: the body is a little dim, the dials not in use more so. */
     private var alpha = 1f
 
     private fun body(draw: () -> Unit) { alpha = 0.85f; draw() }
     private fun compression(draw: () -> Unit) { alpha = if (reboundLit == true) 0.45f else 1f; draw() }
     private fun rebound(draw: () -> Unit) { alpha = if (reboundLit == false) 0.45f else 1f; draw() }
+    /** One dial by its id, for shocks whose compression dials are apart. */
+    private fun dial(id: String, draw: () -> Unit) { alpha = if (lit == null || lit == id) 1f else 0.45f; draw() }
+    /** The body where its shapes overlap, so none shows through another. */
+    private fun solid(draw: () -> Unit) { alpha = 1f; draw() }
     private fun other(draw: () -> Unit) { alpha = if (reboundLit == null) 1f else 0.45f; draw() }
 
     private fun rect(x: Float, y: Float, w: Float, h: Float, r: Float, fill: Color, edge: Color? = null, edgeW: Float = 1.5f) {
@@ -197,7 +214,8 @@ private class Pen(val s: DrawScope, val ink: PartInk, val reboundLit: Boolean?) 
         if (reboundLit == true) halo(r, 525f, 27f, 23f) else halo(r, 59f, 32f, 26f)
     }
 
-    fun floatX(dial: Boolean, lever: Boolean) {
+    /** [leverDial]: a dial of this colour on the reservoir in place of the lever. */
+    fun floatX(dial: Boolean, lever: Boolean, leverDial: DialHue? = null) {
         val cx = 95f; val rx = 227f; val kx = 151f; val ky = 134f
         body {
             tube(cx, 372f, 30f, 104f)
@@ -214,9 +232,11 @@ private class Pen(val s: DrawScope, val ink: PartInk, val reboundLit: Boolean?) 
             circle(cx, 54f, 14f, ink.hole, ink.edge)
         }
         other {
-            if (lever) stroke("M249 134 L261 132 Q271 150 289 172", DialBlue, 11f)
+            if (lever && leverDial == null) stroke("M249 134 L261 132 Q271 150 289 172", DialBlue, 11f)
             circle(kx, 180f, 11f, ink.cap, ink.capEdge); circle(kx, 180f, 4f, ValveMetal)
-            if (!dial) rect(rx - 27, 100f, 54f, 17f, 5f, ink.cap, ink.capEdge)
+            if (leverDial != null) {
+                rect(rx - 27, 96f, 54f, 21f, 4f, leverDial.fill, leverDial.edge); rect(rx - 7, 86f, 14f, 31f, 4f, leverDial.fill, leverDial.edge)
+            } else if (!dial) rect(rx - 27, 100f, 54f, 17f, 5f, ink.cap, ink.capEdge)
         }
         if (dial) compression { rect(rx - 31, 90f, 62f, 27f, 6f, DialBlue); ridges(rx - 31, 90f, 62f, 27f, 11) }
         rebound { faceKnob(kx, ky, 20f) }
@@ -277,9 +297,141 @@ private class Pen(val s: DrawScope, val ink: PartInk, val reboundLit: Boolean?) 
         halo(cx, 54f, 33f, 33f)
     }
 
-    /** A red knob seen from the front, with its dots and pointer. */
-    private fun faceKnob(x: Float, y: Float, r: Float) {
-        circle(x, y, r, DialRed, DialRedEdge)
+    /** [hsc]: null on a fork with one compression knob, which is then drawn in [lsc]. */
+    fun dualCrown(hsc: DialHue?, lsc: DialHue, rebound: DialHue, cap: DialHue) {
+        val l = 70f; val r = 230f
+        val capEdge = cap.edge ?: ink.capEdge
+        solid {
+            shape("M78 348 C84 272 216 272 222 348 L222 376 C196 306 104 306 78 376 Z", ink.body2) // arch
+            rect(137f, 12f, 26f, 160f, 4f, ink.metal, ink.edge) // steerer
+            for (x in listOf(l, r)) {
+                tube(x, 50f, 34f, 270f)
+                rect(x - 19, 290f, 38f, 5f, 2.5f, Rubber) // sag ring
+            }
+            shape("M42 64 L98 64 Q124 56 150 56 Q176 56 202 64 L258 64 L258 84 L202 84 Q176 80 150 80 Q124 80 98 84 L42 84 Z", ink.body)
+            shape("M40 150 L100 150 Q126 142 150 142 Q174 142 200 150 L260 150 L260 180 L200 180 Q174 174 150 174 Q126 174 100 180 L40 180 Z", ink.body)
+            for (x in listOf(l, r)) {
+                rect(x - 23, 312f, 46f, 13f, 4f, ink.cap, ink.capEdge)
+                shape("M${x - 24} 325 L${x + 24} 325 L${x + 20} 486 Q${x + 20} 500 ${x + 16} 512 L${x - 16} 512 Q${x - 20} 500 ${x - 20} 486 Z", ink.body)
+                gloss(x - 13, 334f, 5f, 150f)
+                circle(x, 488f, 10f, ink.body2, ink.edge); circle(x, 488f, 4f, ink.hole) // axle
+            }
+            shape("M48 408 L35 413 L35 427 L48 430 M49 448 L35 453 L35 467 L49 469", ink.body) // brake mounts
+        }
+        other { rect(l - 17, 37f, 34f, 14f, 4f, cap.fill, capEdge); rect(l - 8, 30f, 16f, 8f, 3f, cap.fill, capEdge) }
+        compression {
+            val ring = hsc ?: lsc
+            rect(r - 19, 34f, 38f, 17f, 4f, ring.fill, ring.edge); ridges(r - 19, 34f, 38f, 17f, 8)
+            if (hsc != null) { rect(r - 12, 20f, 24f, 15f, 4f, ink.cap, ink.capEdge); ridges(r - 12, 20f, 24f, 15f, 5) }
+        }
+        rebound {
+            rect(r - 14, 512f, 28f, 14f, 3f, rebound.fill, rebound.edge); ridges(r - 14, 512f, 28f, 14f, 6)
+            rect(r - 9, 526f, 18f, 12f, 3f, rebound.fill, rebound.edge ?: DialRedEdge); ridges(r - 9, 526f, 18f, 12f, 4)
+        }
+        if (reboundLit == true) halo(r, 525f, 27f, 23f) else halo(r, 38f, 30f, 21f)
+    }
+
+    /** [ring]: the rebound dial goes round the shock below the eyelet; otherwise it is a knob at the side. */
+    fun superDeluxe(ring: Boolean, hsc: DialHue?, lsc: DialHue?, lscByLever: Boolean, lever: Boolean, rebound: DialHue) {
+        solid {
+            tube(150f, 350f, 76f, 150f)
+            rect(108f, 372f, 84f, 6f, 3f, Rubber) // sag ring
+            rect(130f, 494f, 40f, 54f, 6f, ink.body, ink.edge); rect(130f, 10f, 40f, 60f, 6f, ink.body, ink.edge) // eyelets, seen from the side
+            shape("M62 98 L238 98 L238 150 L226 162 L226 300 L216 318 L212 356 L88 356 L84 318 L74 300 L74 162 L62 150 Z", ink.body2) // air can
+            gloss(82f, 168f, 7f, 128f)
+            if (!ring) shape("M72 98 Q72 62 92 62 L208 62 Q228 62 228 98 Z", ink.body)
+        }
+        if (ring) dial("lsr") { rect(56f, 80f, 188f, 20f, 4f, rebound.fill, rebound.edge); ridges(56f, 80f, 188f, 20f, 20) }
+        solid {
+            rect(94f, 96f, 112f, 170f, 10f, ink.body, ink.edge); gloss(104f, 110f, 8f, 140f) // reservoir
+            rect(120f, 266f, 60f, 9f, 3f, ink.cap, ink.capEdge)
+            shape("M110 66 L190 66 L203 102 L97 102 Z", ink.body)
+        }
+        // The Base R to 2026 has no housing across the top.
+        if (lever || lsc != null || !ring) housing(26f, 50f, lever, lsc, lscByLever)
+        other { rect(48f, 106f, 20f, 22f, 5f, ink.cap, ink.capEdge) } // air valve
+        if (hsc != null) hscSocket(86f, hsc)
+        if (!ring) dial("lsr") {
+            rect(226f, 96f, 14f, 14f, 2f, ink.cap, ink.capEdge)
+            rect(238f, 88f, 26f, 30f, 5f, rebound.fill, rebound.edge); ridges(238f, 88f, 26f, 30f, 5, down = true)
+        }
+        when (lit) {
+            "hsc" -> halo(150f, 86f, 21f, 21f)
+            "lsc" -> halo(if (lscByLever) 211f else 69f, 51f, if (lscByLever) 16f else 20f, 34f)
+            "lsr" -> if (ring) halo(150f, 90f, 102f, 19f) else halo(250f, 103f, 24f, 26f)
+        }
+    }
+
+    fun vivid(hsc: DialHue?, lsc: DialHue?, lscByLever: Boolean, lever: Boolean, rebound: DialHue) {
+        solid {
+            tube(150f, 190f, 96f, 76f)
+            rect(98f, 222f, 104f, 6f, 3f, Rubber) // sag ring
+            rect(128f, 484f, 44f, 64f, 6f, ink.body, ink.edge) // eyelet, seen from its side
+            shape("M74 408 L226 408 L226 478 Q226 490 214 490 L86 490 Q74 490 74 478 Z", ink.body)
+            rect(66f, 400f, 168f, 14f, 4f, ink.body2, ink.edge)
+            rect(56f, 262f, 188f, 142f, 8f, ink.body2, ink.edge); gloss(68f, 276f, 9f, 116f) // air can
+            rect(70f, 250f, 160f, 13f, 4f, ink.metal, ink.edge)
+            rect(94f, 88f, 112f, 106f, 10f, ink.body, ink.edge); gloss(104f, 100f, 8f, 80f) // reservoir
+            rect(120f, 194f, 60f, 9f, 3f, ink.cap, ink.capEdge)
+            shape("M108 62 L192 62 L202 94 L98 94 Z", ink.body)
+        }
+        housing(24f, 48f, lever, lsc, lscByLever)
+        other { rect(220f, 234f, 22f, 32f, 5f, ink.cap, ink.capEdge) } // air valve
+        if (hsc != null) hscSocket(82f, hsc)
+        dial("lsr") { faceKnob(150f, 516f, 19f, rebound.fill, rebound.edge) }
+        when (lit) {
+            "hsc" -> halo(150f, 82f, 21f, 21f)
+            "lsc" -> halo(if (lscByLever) 211f else 69f, 48f, if (lscByLever) 16f else 20f, 33f)
+            "lsr" -> halo(150f, 516f, 27f, 27f)
+        }
+    }
+
+    fun deluxe(lever: Boolean, rebound: DialHue) {
+        solid {
+            tube(150f, 350f, 62f, 136f)
+            rect(116f, 372f, 68f, 6f, 3f, Rubber) // sag ring
+            shape("M124 480 L176 480 L176 520 Q176 548 150 548 Q124 548 124 520 Z", ink.body)
+            circle(150f, 520f, 13f, ink.hole, ink.edge)
+            shape("M122 72 L126 34 Q128 8 150 8 Q172 8 174 34 L178 72 Z", ink.body)
+            circle(150f, 36f, 14f, ink.hole, ink.edge)
+            shape("M96 140 L204 140 L200 318 L190 332 L188 354 L112 354 L110 332 L100 318 Z", ink.body2) // air can
+            gloss(110f, 152f, 9f, 156f)
+            shape("M94 70 Q98 62 110 62 L190 62 Q202 62 206 70 L212 132 Q212 144 200 144 L100 144 Q88 144 88 132 Z", ink.body)
+        }
+        other { rect(112f, 72f, 22f, 20f, 6f, ink.cap, ink.capEdge) } // air valve
+        dial("lsr") { faceKnob(194f, 100f, 27f, rebound.fill, rebound.edge) }
+        if (lever) other {
+            stroke("M194 100 L200 148", ink.capEdge, 15f); stroke("M194 100 L200 148", ink.cap, 12f)
+            circle(194f, 100f, 12f, ink.cap, ink.capEdge)
+        }
+        halo(194f, 100f, 35f, 35f)
+    }
+
+    /**
+     * The damper housing across the top of a RockShox shock, from [y] down over [h]: the lever at its right end, and the
+     * LSC dial at the left end or, when [lscByLever], behind the lever.
+     */
+    private fun housing(y: Float, h: Float, lever: Boolean, lsc: DialHue?, lscByLever: Boolean) {
+        if (lever) other {
+            rect(214f, y + 4, 16f, h - 4, 4f, ink.cap, ink.capEdge); rect(222f, y - 4, 16f, h + 20, 6f, ink.cap, ink.capEdge)
+        }
+        solid { rect(80f, y, 128f, h, 10f, ink.body, ink.edge); gloss(96f, y + 8, 100f, 6f) }
+        if (lsc == null || lscByLever) other { rect(68f, y + 2, 12f, h - 4, 4f, ink.cap, ink.capEdge) }
+        if (lsc != null) dial("lsc") {
+            if (lscByLever) { rect(205f, y - 3, 12f, h + 6, 4f, lsc.fill, lsc.edge); ridges(205f, y - 3, 12f, h + 6, 9, down = true) }
+            else { rect(58f, y - 2, 22f, h + 4, 5f, lsc.fill, lsc.edge); ridges(58f, y - 2, 22f, h + 4, 8, down = true) }
+        }
+    }
+
+    /** The HSC hex socket above the reservoir, centred at [y]. */
+    private fun hscSocket(y: Float, hue: DialHue) {
+        solid { shape("M132 ${y - 26} L168 ${y - 26} L174 ${y + 20} L126 ${y + 20} Z", ink.body2) }
+        dial("hsc") { circle(150f, y, 14f, hue.fill, hue.edge); circle(150f, y, 6.5f, Rubber) }
+    }
+
+    /** A knob seen from the front, with its dots and pointer. */
+    private fun faceKnob(x: Float, y: Float, r: Float, fill: Color = DialRed, edge: Color? = DialRedEdge) {
+        circle(x, y, r, fill, edge)
         for (i in 0 until 12) s.rotate(i * 30f, Offset(x, y)) { drawCircle(Color.White, 1.7f, Offset(x, y - r * 0.75f), alpha = alpha * 0.6f) }
         s.rotate(35f, Offset(x, y)) { drawRoundRect(Color.White, Offset(x - 2, y - r * 0.6f), Size(4f, r * 0.55f), CornerRadius(2f), alpha = alpha) }
     }

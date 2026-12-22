@@ -23,7 +23,7 @@ jumps") names the dials to turn, the direction and the number of clicks. Each bi
   with a published click count are drawn with their range. Hex sockets and turning levers are drawn as such, with the key size. Clicks are
   counted out from fully closed (turned fully clockwise). An open dial has a small drawing beside it that shows
   where the dial sits on the fork or shock.
-- **Part details.** Tapping the fork or shock heading opens a page with its drawing (39 of the 56 parts have one), sizes, target sag,
+- **Part details.** Tapping the fork or shock heading opens a page with its drawing, sizes, target sag,
   maximum pressure, dials and the maker's manuals.
 - **Volume spacers.** The number of volume spacers (FOX, Marzocchi) or Bottomless Tokens (RockShox) in the fork and shock
   is kept with each profile, under Air, up to the maker's maximum for the travel or stroke. Forks start at the factory count.

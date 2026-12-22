@@ -1696,6 +1696,7 @@
    "id": "fox40-factory-gripx2",
    "name": "FOX 40 Factory GRIP X2",
    "short": "FOX 40 GRIP X2",
+   "drawing": "fork-dual-crown",
    "travel_mm": 203,
    "air_where": "Schrader valve under the cap, top of the left leg",
    "sag": {
@@ -1882,6 +1883,7 @@
    "id": "fox40-grip",
    "name": "FOX 40 GRIP",
    "short": "FOX 40 GRIP",
+   "drawing": "fork-dual-crown",
    "travel_mm": 203,
    "air_where": "Schrader valve under the cap, top of the left leg",
    "sag": {
@@ -5792,6 +5794,7 @@
    "id": "mz-bomber-air",
    "name": "Marzocchi Bomber Air",
    "short": "Bomber Air",
+   "drawing": "float-x",
    "air_where": "Schrader valve on the air can",
    "sag": {
     "target_pct": 28.5,
@@ -5924,6 +5927,7 @@
    "id": "rs-superdeluxe-rc2t-2026",
    "name": "RockShox Super Deluxe Ultimate RC2T (2023–2026)",
    "short": "Super Deluxe",
+   "drawing": "super-deluxe",
    "air_where": "Schrader valve on the air can",
    "sag": {
     "target_pct": 30,
@@ -6044,6 +6048,7 @@
    "id": "rs-superdeluxe-rc2t-2027",
    "name": "RockShox Super Deluxe Ultimate RC2T (2027)",
    "short": "Super Deluxe",
+   "drawing": "super-deluxe-2027",
    "air_where": "Schrader valve on the air can",
    "sag": {
     "target_pct": 30,
@@ -6166,6 +6171,7 @@
    "id": "rs-superdeluxe-select-rct-2026",
    "name": "RockShox Super Deluxe Select+ RCT (2025–2026)",
    "short": "Super Deluxe Select+",
+   "drawing": "super-deluxe",
    "air_where": "Schrader valve on the air can",
    "sag": {
     "target_pct": 30,
@@ -6269,6 +6275,7 @@
    "id": "rs-superdeluxe-select-rct-2027",
    "name": "RockShox Super Deluxe Select+ RCT (2027)",
    "short": "Super Deluxe Select+",
+   "drawing": "super-deluxe-2027",
    "air_where": "Schrader valve on the air can",
    "sag": {
     "target_pct": 30,
@@ -6374,6 +6381,7 @@
    "id": "rs-superdeluxe-rt-2026",
    "name": "RockShox Super Deluxe RT (2023–2026)",
    "short": "Super Deluxe RT",
+   "drawing": "super-deluxe",
    "air_where": "Schrader valve on the air can",
    "sag": {
     "target_pct": 30,
@@ -6465,6 +6473,7 @@
    "id": "rs-superdeluxe-rt-2027",
    "name": "RockShox Super Deluxe Select RT (2027)",
    "short": "Super Deluxe RT",
+   "drawing": "super-deluxe-2027",
    "air_where": "Schrader valve on the air can",
    "sag": {
     "target_pct": 30,
@@ -6558,6 +6567,7 @@
    "id": "rs-superdeluxe-base-2026",
    "name": "RockShox Super Deluxe R (2023–2026)",
    "short": "Super Deluxe R",
+   "drawing": "super-deluxe",
    "air_where": "Schrader valve on the air can",
    "sag": {
     "target_pct": 30,
@@ -6642,6 +6652,7 @@
    "id": "rs-superdeluxe-base-2027",
    "name": "RockShox Super Deluxe Base R (2027)",
    "short": "Super Deluxe R",
+   "drawing": "super-deluxe-2027",
    "air_where": "Schrader valve on the air can",
    "sag": {
     "target_pct": 30,
@@ -6728,6 +6739,7 @@
    "id": "rs-vivid-rc2t",
    "name": "RockShox Vivid Ultimate RC2T (2024–2027)",
    "short": "Vivid",
+   "drawing": "vivid",
    "air_where": "Schrader valve on the air can",
    "sag": {
     "target_pct": 30,
@@ -6865,6 +6877,7 @@
    "id": "rs-vivid-select-rct",
    "name": "RockShox Vivid Select+ RCT (2027)",
    "short": "Vivid Select+",
+   "drawing": "vivid",
    "air_where": "Schrader valve on the air can",
    "sag": {
     "target_pct": 30,
@@ -6985,6 +6998,7 @@
    "id": "rs-vivid-select-rt",
    "name": "RockShox Vivid Select RT (2027)",
    "short": "Vivid Select",
+   "drawing": "vivid",
    "air_where": "Schrader valve on the air can",
    "sag": {
     "target_pct": 30,
@@ -7092,6 +7106,7 @@
    "id": "rs-vivid-base",
    "name": "RockShox Vivid Base R (2027)",
    "short": "Vivid Base",
+   "drawing": "vivid",
    "air_where": "Schrader valve on the air can",
    "sag": {
     "target_pct": 30,
@@ -7192,6 +7207,7 @@
    "id": "rs-deluxe-rt",
    "name": "RockShox Deluxe Select+ RT",
    "short": "Deluxe Select+",
+   "drawing": "deluxe",
    "air_where": "Schrader valve on the air can",
    "sag": {
     "target_pct": 30,
@@ -7272,6 +7288,7 @@
    "id": "rs-deluxe-r",
    "name": "RockShox Deluxe Select R",
    "short": "Deluxe Select",
+   "drawing": "deluxe",
    "air_where": "Schrader valve on the air can",
    "sag": {
     "target_pct": 30,

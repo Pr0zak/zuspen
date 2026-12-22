@@ -187,7 +187,7 @@ agrees with TrailHead's limit of 17. On a dial with 4 clicks, Symptoms and the r
 
 On the RC2T shocks HSC is a 3 mm hex socket and LSC a knob of its own, so the app draws two dials. Rebound is a ring below the
 eyelet on the 2023–2026 Super Deluxe and a knob on the 2027 one. The bottom-out adjusters (2027 ZEB and Lyrik Ultimate, Vivid) are not
-in the app. RockShox and Marzocchi shocks have no location drawing yet.
+in the app.
 
 Shapes, from the drawings in the 2026 manuals (checked 2026-12-21): the Float X2 compression adjusters are hex
 sockets (HSC 6 mm, LSC 3 mm) and so is its LSR (3 mm), while its HSR is a knob; the GRIP and RAIL levers turn around
@@ -224,7 +224,10 @@ lever. The purple and gray in RockShox's manual are highlights, not the colors o
 
 Drawings that show where a dial sits (`drawing` in the catalog, `DialLocator.kt`): the Float X, Float X2 and Float are
 simplified from the pictures in FOX's manuals (dials, levers and valve in the same places). The fork is a general
-shape drawn without a matching FOX picture; the FOX 40 has two crowns and no drawing. The Float Rhythm uses the Float drawing without the lever; it has no
+shape drawn without a matching FOX picture; the FOX 40 (two crowns) follows
+FOX's photos of the fork. The Super Deluxe, Vivid and Deluxe are simplified from sram.com's product photos and the pictures in RockShox's
+service manuals (checked 2026-12-22). The Super Deluxe and Vivid are seen from the reservoir side, the view that shows every dial. The
+Marzocchi Bomber Air uses the Float X drawing with its gray compression dial, after the picture in its manual. The Float Rhythm uses the Float drawing without the lever; it has no
 manual to check that against. The Float X2's optional firm lever is on the far side, so it is not drawn.
 
 Not settled: FOX's current [Float X page](https://ridefox.com/products/my27-fox-floatx-neo) lists 11 LSC and 16 LSR

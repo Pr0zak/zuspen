@@ -73,7 +73,14 @@ data class Sag(
 data class Lever(val label: String, val positions: List<String>, val angles: List<Float> = emptyList(), val hue: String = "black")
 
 /** Which of the app's drawings shows where a part's dials sit; [id] is its name in the catalog. */
-enum class Drawing(val id: String) { Fork("fork"), Float("float"), FloatX("float-x"), FloatX2("float-x2") }
+enum class Drawing(val id: String, val fork: Boolean = false) {
+    Fork("fork", true),
+    /** A downhill fork, with a crown above and below the head tube. */
+    DualCrown("fork-dual-crown", true),
+    Float("float"), FloatX("float-x"), FloatX2("float-x2"),
+    /** To 2026, with the rebound ring round the shock; the 2027 one has a rebound knob at its side. */
+    SuperDeluxe("super-deluxe"), SuperDeluxe2027("super-deluxe-2027"), Vivid("vivid"), Deluxe("deluxe"),
+}
 
 /** The factory count (null when it depends on the bike) and the maximum of [Spacers] at one size. */
 data class SpacerRow(val mm: Double, val stock: Int?, val stockEbike: Int?, val max: Int)
@@ -328,7 +335,7 @@ data class Part(
                 } ?: emptyList(),
                 drawing = o.str("drawing")?.let { d ->
                     requireNotNull(Drawing.entries.firstOrNull { it.id == d }) { "${o.optString("id")}: unknown drawing $d" }
-                        .also { require((it == Drawing.Fork) == fork) { "${o.optString("id")}: drawing $d is for the other end" } }
+                        .also { require(it.fork == fork) { "${o.optString("id")}: drawing $d is for the other end" } }
                 },
                 byWeight = byWeight,
                 spacers = o.optJSONObject("spacers")?.let { sp ->

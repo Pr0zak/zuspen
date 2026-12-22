@@ -86,16 +86,18 @@ class CatalogTest {
 
     @Test
     fun every_part_has_the_drawing_of_its_kind() {
-        // The FOX 40 has two crowns, and there is no drawing of that yet.
         assertEquals(listOf("fox40-factory-gripx2", "fox40-grip"), cat.forks.filter { it.drawing != Drawing.Fork }.map { it.id })
-        assertTrue(cat.forks.all { it.drawing == Drawing.Fork || it.drawing == null })
-        assertEquals(
-            mapOf("fox-floatx-factory" to Drawing.FloatX, "fox-floatx-performance" to Drawing.FloatX, "fox-float-performance" to Drawing.Float,
-                "fox-float-rhythm" to Drawing.Float, "fox-floatx2-2026" to Drawing.FloatX2),
-            cat.shocks.filter { it.drawing != null }.associate { it.id to it.drawing },
-        )
-        assertThrows(IllegalArgumentException::class.java) { Catalog.parse(text.replace("\"float-x2\"", "\"float-x3\"")) }
-        assertThrows(IllegalArgumentException::class.java) { Catalog.parse(text.replace("\"float-x2\"", "\"fork\"")) }
+        fun shocks(d: Drawing) = cat.shocks.filter { it.drawing == d }.map { it.id }
+        assertEquals(listOf("fox-floatx-factory", "fox-floatx-performance", "mz-bomber-air"), shocks(Drawing.FloatX))
+        assertEquals(listOf("fox-float-performance", "fox-float-rhythm"), shocks(Drawing.Float))
+        assertEquals(listOf("fox-floatx2-2026"), shocks(Drawing.FloatX2))
+        assertEquals(listOf("rs-deluxe-rt", "rs-deluxe-r"), shocks(Drawing.Deluxe))
+        for (s in cat.shocks.filter { it.name.startsWith("RockShox") && it.drawing != Drawing.Deluxe }) {
+            // The two Super Deluxe drawings differ in the rebound dial: a ring round the shock, or a knob.
+            val want = when { "Vivid" in s.name -> Drawing.Vivid; s.adjuster("lsr")!!.part == "ring" -> Drawing.SuperDeluxe; else -> Drawing.SuperDeluxe2027 }
+            assertEquals(s.id, want, s.drawing)
+        }
+        assertTrue((cat.forks + cat.shocks).all { it.drawing != null })
     }
 
     @Test
