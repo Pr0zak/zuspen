@@ -18,8 +18,8 @@ class AskAiTest {
     @Test fun clamps_rounds_and_drops_no_ops() {
         val out = AskAi.clean(
             listOf(
-                ch("fork_lsc", 40),        // above 16 → 16
-                ch("fork_hsc", -3),        // below 0 → 0
+                ch("fork_lsc", 40),        // above 16 → 16, 3 clicks at most from 8 → 11
+                ch("fork_hsc", -3),        // below 0 → 0, 3 clicks at most from 4 → 1
                 ch("shock_psi", 203),      // 5 psi steps → 205
                 ch("shock_psi", 207),      // a repeat: the last one wins → 205 (207/5=41.4)
                 ch("fork_psi", 90),        // unchanged → dropped
@@ -28,9 +28,12 @@ class AskAiTest {
             ),
             setup, kit,
         )
-        assertEquals(listOf("fork_lsc" to 16, "fork_hsc" to 0, "shock_psi" to 205), out.map { it.setting to it.to })
+        assertEquals(listOf("fork_lsc" to 11, "fork_hsc" to 1, "shock_psi" to 205), out.map { it.setting to it.to })
         assertEquals(8, out[0].from)
         assertEquals("Fork LSC", out[0].label)
+        assertEquals("w The AI suggested 16; one answer changes this by at most 3 clicks.", out[0].why)
+        assertEquals("w", out[2].why)
+        assertEquals(240, AskAi.clean(listOf(ch("shock_psi", 300)), setup, kit).single().to)
     }
 
     @Test fun a_dial_that_is_not_set_has_no_value_to_count_from() {
@@ -53,7 +56,7 @@ class AskAiTest {
 
     @Test fun spacers_are_described_and_lower_the_pressure_limit() {
         val k = Catalog.parse(File("src/main/assets/suspension-catalog.json").readText()).kit("rs-zeb-rc2-2027", "rs-vivid-rc2t")
-        val s = JSONObject("""{"fork":{"psi":130,"spacers":1},"shock":{"psi":200,"spacers":5}}""")
+        val s = JSONObject("""{"fork":{"psi":130,"spacers":1},"shock":{"psi":290,"spacers":5}}""")
         assertTrue(AskAi.systemPrompt(k, s).contains("- shock_psi: air pressure, 50-300 psi"))
         assertTrue(AskAi.systemPrompt(k, s).contains("- Bottomless Tokens: 0 to 6;"))
         assertEquals(300, AskAi.clean(listOf(ch("shock_psi", 350)), s, k).single().to)
@@ -96,7 +99,6 @@ class AskAiTest {
     @Test fun json_is_found_in_a_chatty_reply() {
         assertEquals("ok", AskAi.jsonIn("Sure! ```json\n{\"summary\": \"ok\"}\n```")?.getString("summary"))
         assertEquals(null, AskAi.jsonIn("no json here"))
-        assertTrue(AskAi.nanoFormat(kit).contains("fork_psi"))
     }
 
     @Test fun only_a_key_error_counts_as_a_rejected_key() {

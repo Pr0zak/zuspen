@@ -15,13 +15,14 @@ import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.time.LocalDate
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
  * Ask AI on the phone.
- * The rider's setup and wish go to the chosen provider (Claude, ChatGPT, Gemini,
- * or Gemini Nano on the phone) with the adjuster ranges; the answer comes back as
- * changes, each clamped to the adjuster's real range here, so a bad suggestion can
+ * The rider's setup and wish go to the chosen provider (Claude, ChatGPT or Gemini,
+ * with the adjuster ranges; Gemini Nano works differently, see [NanoAdvice]); the answer comes back as
+ * changes, each held to a small step and clamped to the adjuster's real range here, so a bad suggestion can
  * never set an impossible value. API keys are kept in [SecretStore]; a daily cap
  * limits spend on the cloud providers.
  *
@@ -30,6 +31,10 @@ import kotlin.math.roundToInt
  */
 object AskAi {
     const val DAILY_LIMIT = 40
+
+    /** The most one answer may change a dial, in clicks, and the air, as a share of the pressure now. */
+    private const val MAX_CLICKS = 3
+    private const val MAX_AIR = 0.2
 
     data class Change(val setting: String, val label: String, val side: String, val key: String, val from: Int?, val to: Int, val unit: String, val why: String)
     data class Answer(val summary: String, val changes: List<Change>, val notes: List<String>)
@@ -222,22 +227,22 @@ How to tune:
         if (wish.isEmpty()) throw Failure("No feel entered.")
         if (wish.length > 2000) throw Failure("Longer than 2000 characters.")
         val kit = Catalog.load(context).kitOf(setup)
+        if (p == Provider.NANO) {
+            if (Nano.state() != Nano.State.READY) throw Failure("Gemini Nano is not ready on this phone.")
+            val a = NanoAdvice.answer(NanoAdvice.read(Nano.generate(NanoAdvice.prompt(wish)), wish), setup, kit)
+            return@withContext if (NanoAdvice.namesBothEnds(wish)) a.copy(notes = a.notes + "Gemini Nano answers one problem at a time.") else a
+        }
         val system = systemPrompt(kit, setup)
         val user = "Current setup:\n${describe(setup, kit)}\n\nThe feel I want:\n$wish"
-        val text = if (p == Provider.NANO) {
-            if (Nano.state() != Nano.State.READY) throw Failure("Gemini Nano is not ready on this phone.")
-            Nano.generate("$system\n${nanoFormat(kit)}\n\n$user")
-        } else {
-            val key = SecretStore(context).get(p.secret!!) ?: throw Failure("Ask AI is off: no ${p.company} API key.")
-            // Check and count together, so parallel questions cannot pass the cap.
-            val allowed = synchronized(this@AskAi) { if (usedToday(context) >= DAILY_LIMIT) false else { countUse(context); true } }
-            if (!allowed) throw Failure("Daily Ask AI limit reached ($DAILY_LIMIT).")
-            try {
-                cloud(p, key, system, user, kit)
-            } catch (e: Throwable) {
-                uncountUse(context) // only answered questions count
-                throw e
-            }
+        val key = SecretStore(context).get(p.secret!!) ?: throw Failure("Ask AI is off: no ${p.company} API key.")
+        // Check and count together, so parallel questions cannot pass the cap.
+        val allowed = synchronized(this@AskAi) { if (usedToday(context) >= DAILY_LIMIT) false else { countUse(context); true } }
+        if (!allowed) throw Failure("Daily Ask AI limit reached ($DAILY_LIMIT).")
+        val text = try {
+            cloud(p, key, system, user, kit)
+        } catch (e: Throwable) {
+            uncountUse(context) // only answered questions count
+            throw e
         }
         val o = jsonIn(text) ?: throw Failure("No usable answer.")
         val changes = o.optJSONArray("changes") ?: JSONArray()
@@ -378,11 +383,6 @@ How to tune:
         return text
     }
 
-    /** Gemini Nano gets the answer's shape as words, since it is not asked for structured output. */
-    internal fun nanoFormat(kit: Kit): String =
-        "Answer with only a JSON object and no other text, in this shape: " +
-            "{\"summary\": string, \"changes\": [{\"setting\": one of ${settings(kit, null).keys.joinToString(", ")}, \"to\": integer, \"why\": string}], \"notes\": [string]}"
-
     /** The JSON object in a reply: the whole reply, or the part between the first { and the last }. */
     internal fun jsonIn(text: String): JSONObject? {
         runCatching { JSONObject(text.trim()) }.getOrNull()?.let { return it }
@@ -414,7 +414,7 @@ How to tune:
         }
     }
 
-    /** Clamp each change to its adjuster's range (air in the part's pump steps); drop no-ops and repeats. */
+    /** Clamp each change to its adjuster's range (air in the part's pump steps); hold it to a small step from the value now; drop no-ops and repeats. */
     internal fun clean(changes: List<JSONObject>, setup: JSONObject, kit: Kit): List<Change> {
         val specs = settings(kit, setup)
         val out = LinkedHashMap<String, Change>()
@@ -429,8 +429,15 @@ How to tune:
             var to = raw.toInt().coerceIn(spec.lo, spec.hi)
             // For a 5 psi step, to / 5 never ends in .5 for a whole number, so this matches Python's round().
             if (spec.step > 1) to = ((to / spec.step.toDouble()).roundToInt() * spec.step).coerceIn(spec.lo, spec.hi)
+            val asked = to
+            if (cur != null) {
+                val most = if (spec.key == "psi") ((cur * MAX_AIR / spec.step).toInt() * spec.step).coerceAtLeast(spec.step) else MAX_CLICKS
+                to = to.coerceIn(cur - most, cur + most)
+            }
             if (cur == to) continue
-            out[name] = Change(name, spec.label, spec.side, spec.key, cur, to, spec.unit, c.optString("why").take(600))
+            val unit = if (spec.key == "psi") " psi" else ""
+            val held = if (to != asked) " The AI suggested $asked$unit; one answer changes this by at most ${abs(to - cur!!)}${unit.ifEmpty { " clicks" }}." else ""
+            out[name] = Change(name, spec.label, spec.side, spec.key, cur, to, spec.unit, c.optString("why").take(600) + held)
         }
         return out.values.toList()
     }

@@ -1,0 +1,4 @@
+• Ask AI with Gemini Nano often turned a dial the wrong way. It now only picks the problem, and Zuspen sets the dials.
+• Gemini Nano answers one problem per question.
+• Air changes from Gemini Nano follow the measured sag.
+• One AI answer changes a dial by at most 3 clicks and air by at most 20%.

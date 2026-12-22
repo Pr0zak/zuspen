@@ -43,6 +43,22 @@ fun Catalog.kitOf(o: JSONObject): Kit {
     )
 }
 
+/** Whether [mm] of sag is close enough to the target. */
+fun Sag.sagOnTarget(mm: Double): Boolean = kotlin.math.abs(100 * mm / strokeMm - targetPct) <= 1.5
+
+/**
+ * The pressure to try next for a sag of [mm] measured at [psi].
+ * Air springs sag roughly in inverse proportion to pressure, so scaling the
+ * pressure by measured/target estimates the fix. The spring ramps up through
+ * the stroke, so that overshoots: go half way, round to the pump step, and
+ * measure again.
+ */
+fun Sag.sagFixPsi(mm: Double, psi: Int, maxPsi: Int): Int {
+    val full = psi * (100 * mm / strokeMm) / targetPct
+    val half = psi + (full - psi) / 2
+    return (Math.round(half / psiStep) * psiStep).toInt().coerceIn(psiLo, maxPsi)
+}
+
 /** One click adjuster on one part. [key] ("fork_hsc") is how Ask AI and the setup JSON name it. */
 data class Adj(val fork: Boolean, val a: Adjuster) {
     val side: String get() = if (fork) "fork" else "shock"

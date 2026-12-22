@@ -64,7 +64,9 @@ new file over them with the steps above.
   volume spacers, with Undo.
 - **Ask AI (optional).** A description of how the bike should feel gets suggested air and dial changes, from
   Claude, ChatGPT or Gemini with the rider's own API key, or from Gemini Nano on phones that have it (no key, no
-  internet). Suggestions are kept inside each dial's range (0–99 clicks where the maker publishes no count).
+  internet). Gemini Nano picks the problem from a list and the app sets the dials; the others suggest the values
+  themselves. One answer changes a dial by at most 3 clicks and air by at most 20%, inside each dial's range (0–99
+  clicks where the maker publishes no count).
 - **Theme and units.** Light, dark, or as the phone is set; rider weight in pounds or kilograms.
 
 ## Screens

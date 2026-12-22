@@ -126,6 +126,8 @@ import io.github.pr0zak.zuspen.suspension.resized
 import io.github.pr0zak.zuspen.suspension.kit
 import io.github.pr0zak.zuspen.suspension.kitOf
 import io.github.pr0zak.zuspen.suspension.parseSetup
+import io.github.pr0zak.zuspen.suspension.sagFixPsi
+import io.github.pr0zak.zuspen.suspension.sagOnTarget
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
@@ -170,19 +172,9 @@ private data class SagReading(val mm: Double, val psi: Int, val at: String)
 
 private data class SagState(val pct: Double, val ok: Boolean, val stale: Boolean, val suggestPsi: Int, val measuredPsi: Int)
 
-/*
- * Air springs sag roughly in inverse proportion to pressure, so scaling the
- * pressure by measured/target estimates the fix. The spring ramps up through
- * the stroke, so that overshoots: go half way, round to the pump step, and
- * measure again. Same rule as the web page.
- */
 private fun sagState(spec: Sag, r: SagReading?, psiNow: Int, maxPsi: Int): SagState? {
     if (r == null || r.mm <= 0) return null
-    val pct = 100 * r.mm / spec.strokeMm
-    val full = r.psi * pct / spec.targetPct
-    val half = r.psi + (full - r.psi) / 2
-    val psi = (Math.round(half / spec.psiStep) * spec.psiStep).toInt().coerceIn(spec.psiLo, maxPsi)
-    return SagState(pct, kotlin.math.abs(pct - spec.targetPct) <= 1.5, r.psi != psiNow, psi, r.psi)
+    return SagState(100 * r.mm / spec.strokeMm, spec.sagOnTarget(r.mm), r.psi != psiNow, spec.sagFixPsi(r.mm, r.psi, maxPsi), r.psi)
 }
 
 private fun Map<String, SagReading>.toJson(): JSONObject = JSONObject().apply {
