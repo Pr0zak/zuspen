@@ -83,6 +83,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -1134,6 +1135,15 @@ private fun SheetButtons(secondary: String, secondaryEnabled: Boolean, onSeconda
     }
 }
 
+/** [text] with room for [other] too, so the sheet keeps its height when switching between a pair of dials. */
+@Composable
+private fun SteadyText(text: String, other: String?, align: TextAlign = TextAlign.Start) {
+    Box(Modifier.fillMaxWidth()) {
+        if (other != null && other != text) Text(other, fontSize = 12.5.sp, textAlign = align, modifier = Modifier.fillMaxWidth().alpha(0f).clearAndSetSemantics { })
+        Text(text, fontSize = 12.5.sp, color = Avx.c.ink2, textAlign = align, modifier = Modifier.fillMaxWidth())
+    }
+}
+
 @Composable
 private fun DialSheet(kit: Kit, adj: Adj, setup: Setup, active: Profile?, onSwitch: (Adj) -> Unit, onChange: (Adj, Int) -> Unit, onUnset: (Adj) -> Unit, onDone: () -> Unit) {
     val v = setup.get(adj)
@@ -1145,7 +1155,7 @@ private fun DialSheet(kit: Kit, adj: Adj, setup: Setup, active: Profile?, onSwit
         if (partner != null || adj.a.short.equals(group, ignoreCase = true)) "$part $group" else "$part $group (${adj.a.short})",
         style = AvxType.num(24, FontWeight.Bold), color = Avx.c.ink,
     )
-    Text(adj.a.where, fontSize = 12.5.sp, color = Avx.c.ink2)
+    SteadyText(adj.a.where, partner?.a?.where)
     // A concentric pair is drawn as one; two separate dials share only the switch.
     val outer = partner?.let { p -> listOf(adj, p).firstOrNull { it.a.outer } }
     val inner = outer?.let { if (it == adj) partner else adj }
@@ -1182,7 +1192,7 @@ private fun DialSheet(kit: Kit, adj: Adj, setup: Setup, active: Profile?, onSwit
         }
     }
     Spacer(Modifier.height(10.dp))
-    Text(adj.a.what, fontSize = 12.5.sp, color = Avx.c.ink2, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+    SteadyText(adj.a.what, partner?.a?.what, TextAlign.Center)
     Spacer(Modifier.height(10.dp))
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         StepButton("↻ 1 click in", adj.a.inWord, Modifier.weight(1f)) { onChange(adj, if (v < 0) 0 else v - 1) }
