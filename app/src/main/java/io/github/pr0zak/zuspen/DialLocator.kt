@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -73,7 +74,7 @@ fun DialLocator(part: Part, adj: Adj, modifier: Modifier = Modifier) {
     val ink = if (c.dark) DarkInk else LightInk
     // Decoration for TalkBack: the text above it already says where the dial is.
     Column(
-        modifier.clip(RoundedCornerShape(14.dp)).background(c.panel2).border(1.dp, c.line, RoundedCornerShape(14.dp)).padding(6.dp),
+        modifier.clearAndSetSemantics {}.clip(RoundedCornerShape(14.dp)).background(c.panel2).border(1.dp, c.line, RoundedCornerShape(14.dp)).padding(6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Canvas(Modifier.fillMaxWidth().aspectRatio(DRAW_W / DRAW_H)) {
@@ -94,6 +95,9 @@ fun DialLocator(part: Part, adj: Adj, modifier: Modifier = Modifier) {
     }
 }
 
+/** Outlines already parsed, by their path data; only touched while drawing, on the main thread. */
+private val PATHS = HashMap<String, Path>()
+
 /** Shape helpers in the drawing's own space. */
 private class Pen(val s: DrawScope, val ink: PartInk, val reboundLit: Boolean) {
     /** Opacity of the shapes drawn next: the body is a little dim, the dials not in use more so. */
@@ -105,7 +109,7 @@ private class Pen(val s: DrawScope, val ink: PartInk, val reboundLit: Boolean) {
     private fun other(draw: () -> Unit) { alpha = 0.45f; draw() }
 
     private fun rect(x: Float, y: Float, w: Float, h: Float, r: Float, fill: Color, edge: Color? = null, edgeW: Float = 1.5f) {
-        s.drawRoundRect(fill, Offset(x, y), Size(w, h), CornerRadius(r), alpha = alpha * fill.alpha)
+        s.drawRoundRect(fill, Offset(x, y), Size(w, h), CornerRadius(r), alpha = alpha)
         if (edge != null) s.drawRoundRect(edge, Offset(x, y), Size(w, h), CornerRadius(r), alpha = alpha, style = Stroke(edgeW))
     }
 
@@ -124,7 +128,7 @@ private class Pen(val s: DrawScope, val ink: PartInk, val reboundLit: Boolean) {
     private fun stroke(d: String, color: Color, w: Float) =
         s.drawPath(path(d), color, alpha = alpha, style = Stroke(w, cap = StrokeCap.Round, join = StrokeJoin.Round))
 
-    private fun path(d: String): Path = PathParser().parsePathString(d).toPath()
+    private fun path(d: String): Path = PATHS.getOrPut(d) { PathParser().parsePathString(d).toPath() }
 
     /** The ridges of a knob seen from the side; [down] for a knob whose axis lies across the drawing. */
     private fun ridges(x: Float, y: Float, w: Float, h: Float, n: Int, down: Boolean = false) {

@@ -1540,7 +1540,7 @@
      "id": "hsr",
      "short": "HSR",
      "name": "HSR knob",
-     "part": "outer ring",
+     "part": "outer knob",
      "max": 8,
      "hue": "red",
      "out": "faster",

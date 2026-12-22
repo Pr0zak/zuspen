@@ -92,7 +92,10 @@ data class Adjuster(
     val what: String,
     /** The key that turns it ("3 mm hex") when it is a socket and not a knob. */
     val tool: String? = null,
-)
+) {
+    /** The outer one of a concentric pair (a ring on most parts, a knob on the Float X2's rebound). */
+    val outer: Boolean get() = part.startsWith("outer")
+}
 
 /** One tile on the phone screen: "air", "pair" (of = one knob of the pair), "dials" (of = single knobs) or "legend". */
 data class Tile(val type: String, val of: List<String>, val label: String)
@@ -172,7 +175,7 @@ data class Part(
                         partner = j.optString("partner").ifBlank { null },
                         start = if (j.has("start") && !j.isNull("start")) j.getInt("start") else null,
                         where = j.optString("where"), what = j.optString("what"),
-                        tool = j.optString("tool").ifBlank { null },
+                        tool = j.str("tool"),
                     )
                 }
             }
@@ -241,7 +244,7 @@ data class Part(
                 manuals = o.optJSONArray("manuals")?.let { a ->
                     (0 until a.length()).map { i -> a.getJSONObject(i).let { Manual(it.getString("label"), it.getString("url")) } }
                 } ?: emptyList(),
-                drawing = o.optString("drawing").ifBlank { null }?.let { d ->
+                drawing = o.str("drawing")?.let { d ->
                     requireNotNull(Drawing.entries.firstOrNull { it.id == d }) { "${o.optString("id")}: unknown drawing $d" }
                         .also { require((it == Drawing.Fork) == fork) { "${o.optString("id")}: drawing $d is for the other end" } }
                 },

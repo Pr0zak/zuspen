@@ -615,7 +615,12 @@ fun SuspensionScreen(onBack: (() -> Unit)? = null, onSettings: () -> Unit = {}, 
             sheetState = state,
             containerColor = Avx.c.panel,
         ) {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp).padding(bottom = 18.dp).navigationBarsPadding()) {
+            // The other sheets scroll by themselves; these need it in landscape or with large text.
+            val scrolls = current is SheetKind.Dial || current is SheetKind.Air || current is SheetKind.Sag || current == SheetKind.Rider
+            Column(
+                Modifier.fillMaxWidth().then(if (scrolls) Modifier.verticalScroll(rememberScrollState()) else Modifier)
+                    .padding(horizontal = 18.dp).padding(bottom = 18.dp).navigationBarsPadding(),
+            ) {
                 when (current) {
                     is SheetKind.Dial -> DialSheet(kit, current.adj, setup, active, onSwitch = { sheet = SheetKind.Dial(it) },
                         onChange = { a, v -> setup = setup.with(a, v) }, onDone = { sheet = null })
@@ -913,7 +918,7 @@ private fun PartPanel(kit: Kit, fork: Boolean, setup: Setup, active: Profile?, o
                         "pair" -> {
                             val one = kit.adj(fork, t.of.first())!!
                             val two = kit.partner(one)!!
-                            val outer = if (one.a.part == "outer ring") one else two
+                            val outer = if (one.a.outer) one else two
                             val inner = if (outer == one) two else one
                             DialTile(Modifier.weight(1f), t.label, badge = pairBadge(setup, ap, outer, inner), onClick = { onDial(inner) }) {
                                 if (outer.max != null && inner.max != null) {
@@ -1127,15 +1132,17 @@ private fun DialTile(modifier: Modifier, label: String, badge: String?, onClick:
     }
 }
 
+/** A tile's values, e.g. "HSC 3/8  LSC 7/16"; each stays whole and the next goes below when there is no room. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ValueLine(items: List<Triple<String, String, String>>, changed: List<String>) {
     val c = Avx.c
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Bottom) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)) {
         items.forEach { (name, v, unit) ->
             Row(verticalAlignment = Alignment.Bottom) {
-                Text("$name ", style = AvxType.mono, fontSize = 11.5.sp, color = c.mute, modifier = Modifier.padding(bottom = 2.dp))
-                Text(v, style = AvxType.num(18), color = if (name in changed) c.warn else c.ink)
-                Text(unit, fontSize = 11.sp, color = c.ink2, modifier = Modifier.padding(bottom = 2.dp))
+                Text("$name ", maxLines = 1, softWrap = false, style = AvxType.mono, fontSize = 11.5.sp, color = c.mute, modifier = Modifier.padding(bottom = 2.dp))
+                Text(v, maxLines = 1, softWrap = false, style = AvxType.num(18), color = if (name in changed) c.warn else c.ink)
+                Text(unit, maxLines = 1, softWrap = false, fontSize = 11.sp, color = c.ink2, modifier = Modifier.padding(bottom = 2.dp))
             }
         }
     }
@@ -1144,15 +1151,16 @@ private fun ValueLine(items: List<Triple<String, String, String>>, changed: List
 @Composable
 private fun LeverSwitch(positions: List<String>, value: String, onChange: (String) -> Unit) {
     val c = Avx.c
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(c.app).border(1.dp, c.line, RoundedCornerShape(10.dp)).padding(3.dp)) {
+    Row(Modifier.fillMaxWidth().selectableGroup().clip(RoundedCornerShape(10.dp)).background(c.app).border(1.dp, c.line, RoundedCornerShape(10.dp)).padding(3.dp)) {
         // The first position is open (mint); the firmer ones are amber.
         positions.mapIndexed { i, v -> v to (if (i == 0) c.accent else c.warn) }.forEach { (v, col) ->
             val on = value == v
             Box(
-                Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).background(if (on) col else Color.Transparent)
+                // Wider for a longer word, so MEDIUM fits on a narrow phone.
+                Modifier.weight(v.length.coerceAtLeast(4).toFloat()).clip(RoundedCornerShape(8.dp)).background(if (on) col else Color.Transparent)
                     .selectable(selected = on, role = Role.RadioButton) { onChange(v) }.padding(vertical = 13.dp),
                 contentAlignment = Alignment.Center,
-            ) { Text(v, style = AvxType.mono, fontSize = 11.5.sp, color = if (!on) c.ink2 else if (v == positions.first()) c.accentInk else Color(0xFF14181C)) }
+            ) { Text(v, style = AvxType.mono, fontSize = 11.5.sp, color = if (!on) c.ink2 else if (v == positions.first()) c.accentInk else Color(0xFF14181C), maxLines = 1, softWrap = false) }
         }
     }
 }
@@ -1160,14 +1168,14 @@ private fun LeverSwitch(positions: List<String>, value: String, onChange: (Strin
 @Composable
 private fun Segmented(options: List<Pair<String, String>>, selected: String, onSelect: (String) -> Unit) {
     val c = Avx.c
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(c.panel2).border(1.dp, c.line, RoundedCornerShape(12.dp)).padding(3.dp)) {
+    Row(Modifier.fillMaxWidth().selectableGroup().clip(RoundedCornerShape(12.dp)).background(c.panel2).border(1.dp, c.line, RoundedCornerShape(12.dp)).padding(3.dp)) {
         options.forEach { (k, label) ->
             val on = k == selected
             Box(
                 Modifier.weight(1f).clip(RoundedCornerShape(9.dp)).background(if (on) c.ink else Color.Transparent)
-                    .clickable { onSelect(k) }.padding(vertical = 8.dp),
+                    .selectable(selected = on, role = Role.Tab) { onSelect(k) }.padding(horizontal = 4.dp, vertical = 8.dp),
                 contentAlignment = Alignment.Center,
-            ) { Text(label, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = if (on) c.app else c.ink2, maxLines = 1) }
+            ) { Text(label, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = if (on) c.app else c.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis) }
         }
     }
 }
@@ -1180,7 +1188,7 @@ private fun StepButton(top: String, bottom: String, modifier: Modifier, onClick:
             .clickable(onClick = onClick).padding(vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(top, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = c.ink)
+        Text(top, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = c.ink, textAlign = TextAlign.Center)
         Text(bottom, fontSize = 11.sp, color = c.mute)
     }
 }
@@ -1234,7 +1242,7 @@ private fun DialSheet(kit: Kit, adj: Adj, setup: Setup, active: Profile?, onSwit
         style = AvxType.num(24, FontWeight.Bold), color = Avx.c.ink,
     )
     Text(adj.a.where, fontSize = 12.5.sp, color = Avx.c.ink2)
-    val outer = partner?.let { if (adj.a.part == "outer ring") adj else it }
+    val outer = partner?.let { if (adj.a.outer) adj else it }
     val inner = partner?.let { if (outer == adj) it else adj }
     if (outer != null && inner != null) {
         Spacer(Modifier.height(10.dp))
@@ -1244,13 +1252,14 @@ private fun DialSheet(kit: Kit, adj: Adj, setup: Setup, active: Profile?, onSwit
     val onPart = kit.part(adj.fork)
     Spacer(Modifier.height(10.dp))
     // Where the dial sits on the part, beside the dial itself.
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
-        DialLocator(onPart, adj, Modifier.fillMaxWidth(0.275f).widthIn(max = 110.dp))
-        if (max != null) BoxWithConstraints(Modifier.weight(1f), contentAlignment = Alignment.TopCenter) {
-            val dial = minOf(maxWidth, 300.dp)
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val locator = minOf(maxWidth * 0.275f, 110.dp)
+        val dial = minOf(if (onPart.drawing != null) maxWidth - locator - 6.dp else maxWidth, 300.dp)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
+            DialLocator(onPart, adj, Modifier.width(locator))
             // The bottom of the dial square is empty (the gap in the sweep), so let it overhang the text below.
             val square = Modifier.wrapContentHeight(Alignment.Top, unbounded = true).size(dial)
-            Box(Modifier.height(dial * 0.87f), contentAlignment = Alignment.TopCenter) {
+            if (max != null) Box(Modifier.width(dial).height(dial * 0.87f), contentAlignment = Alignment.TopCenter) {
                 if (outer != null && inner != null && outer.max != null && inner.max != null) {
                     ConcentricDial(
                         setup.get(outer), outer.max!!, setup.get(inner), inner.max!!, outer.hue, square,

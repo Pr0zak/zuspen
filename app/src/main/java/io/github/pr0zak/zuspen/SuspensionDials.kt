@@ -43,6 +43,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -74,6 +75,8 @@ enum class DialHue(val fill: Color, val accent: Color) {
 
 /** Which knob of a concentric pair is being edited. */
 enum class DialFocus { Outer, Inner }
+
+private val StillGlow: State<Float> = mutableStateOf(0f)
 
 private const val SWEEP = 270f
 private const val A0 = 135f
@@ -122,7 +125,7 @@ private fun DrawScope.hexSocket(c: Offset, r: Float, deg: Float, hue: DialHue, a
         for (i in 0 until 6) polar(c, r, deg + i * 60f).let { if (i == 0) moveTo(it.x, it.y) else lineTo(it.x, it.y) }
         close()
     }
-    drawPath(path, RingGap, alpha = alpha)
+    drawPath(path, RingGap)
     drawPath(path, hue.accent, alpha = alpha * 0.8f, style = Stroke((r * 0.08f).coerceAtLeast(1.5f)))
 }
 
@@ -148,7 +151,7 @@ private fun DrawScope.bezel(
         if (numbers && (i % every == 0 || i == max)) {
             centeredText(
                 tm, "$i", polar(c, r + 19f * u, a),
-                TextStyle(fontSize = if (on) 13.sp else 11.sp, fontFamily = if (on) NumFont else MonoFont, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium,
+                TextStyle(fontSize = (if (on) minOf(13.sp.toPx(), size.minDimension * 0.058f) else minOf(11.sp.toPx(), size.minDimension * 0.05f)).toSp(), fontFamily = if (on) NumFont else MonoFont, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium,
                     color = (if (on) accent else numColor).let { it.copy(alpha = it.alpha * alpha) }),
             )
         }
@@ -215,7 +218,7 @@ private fun DrawScope.turnArrows(tm: TextMeasurer, c: Offset, r: Float, outWord:
     arc(20f, 60f)
     val full = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.SemiBold, fontFamily = MonoFont, color = col)
     // Smaller when the words would run past the side of a small dial (a narrow phone, large text).
-    val room = size.width / 2f + 4f * density - (polar(c, r + 12f * density / 1.5f, 42f).x - c.x)
+    val room = size.width / 2f + 2f * density - (polar(c, r + 12f * density / 1.5f, 42f).x - c.x)
     val widest = maxOf(tm.measure("↺ $outWord", full).size.width, tm.measure("$inWord ↻", full).size.width)
     val st = if (widest > room && room > 0f) full.copy(fontSize = full.fontSize * (room / widest)) else full
     centeredText(tm, "↺ $outWord", polar(c, r + 12f * density / 1.5f, -42f), st, align = -1)
@@ -265,14 +268,15 @@ private fun Modifier.turnable(enabled: Boolean, key: Any, max: Int, value: () ->
 /**
  * Feedback for a dial being edited: a slow glow pulse (0..1) on the part in focus, and on
  * each click a click sound, a clock-tick vibration and a short brighter flash (0..1). The
- * first value shown makes no sound. Returns (pulse, flash).
+ * first value shown makes no sound. Returns (pulse, flash) to be read while drawing, so the
+ * glow redraws the dial without composing it again.
  */
 @Composable
-private fun clickFeedback(value: Int, enabled: Boolean): Pair<Float, Float> {
-    if (!enabled) return 0f to 0f
+private fun clickFeedback(value: Int, enabled: Boolean): Pair<State<Float>, State<Float>> {
+    if (!enabled) return StillGlow to StillGlow
     val view = LocalView.current
     val audio = remember { view.context.getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager }
-    val pulse by rememberInfiniteTransition(label = "glow").animateFloat(
+    val pulse = rememberInfiniteTransition(label = "glow").animateFloat(
         0f, 1f, infiniteRepeatable(tween(1100), RepeatMode.Reverse), label = "pulse",
     )
     val flash = remember { Animatable(0f) }
@@ -284,7 +288,7 @@ private fun clickFeedback(value: Int, enabled: Boolean): Pair<Float, Float> {
         flash.snapTo(1f)
         flash.animateTo(0f, tween(320))
     }
-    return pulse to flash.value
+    return pulse to flash.asState()
 }
 
 /** A glowing ring at radius [r] around the part being edited. */
@@ -311,7 +315,7 @@ fun AdjusterDial(
     labelColor: Color = NumIdle,
     onValueChange: ((Int) -> Unit)? = null,
 ) {
-    val tm = rememberTextMeasurer()
+    val tm = rememberTextMeasurer(cacheSize = 32)
     val t = dialTheme()
     val cur by rememberUpdatedState(value)
     val cb by rememberUpdatedState(onValueChange)
@@ -326,7 +330,7 @@ fun AdjusterDial(
         baseDisc(t, c, r + s * 0.025f)
         bezel(tm, t, c, r + s * 0.035f, max, value, profile, hue.accent, every, numbers, labelColor)
         knob(c, r, dialAngle(value, max), hue, r * 0.28f, r * 0.9f, 1f)
-        if (onValueChange != null) focusGlow(c, r + s * 0.012f, hue.accent, pulse, flash, s * 0.012f)
+        if (onValueChange != null) focusGlow(c, r + s * 0.012f, hue.accent, pulse.value, flash.value, s * 0.012f)
         if (arrows != null) turnArrows(tm, c, s * 0.5f + d * 0.03f, arrows.first, arrows.second, labelColor)
     }
 }
@@ -353,7 +357,7 @@ fun ConcentricDial(
     labelColor: Color = NumIdle,
     onValueChange: ((Int) -> Unit)? = null,
 ) {
-    val tm = rememberTextMeasurer()
+    val tm = rememberTextMeasurer(cacheSize = 32)
     val t = dialTheme()
     val curOuter by rememberUpdatedState(outer)
     val curInner by rememberUpdatedState(inner)
@@ -392,8 +396,8 @@ fun ConcentricDial(
         if (innerHex) hexSocket(c, smallR * 0.52f, dialAngle(inner, innerMax), innerHue, dimI)
         // The part being edited glows: the outer ring's rim, or a ring round the inner knob.
         if (editing) {
-            if (focus == DialFocus.Inner) focusGlow(c, smallR + s * 0.012f, innerHue.accent, pulse, flash, s * 0.012f)
-            else focusGlow(c, bigR + s * 0.004f, hue.accent, pulse, flash, s * 0.012f)
+            if (focus == DialFocus.Inner) focusGlow(c, smallR + s * 0.012f, innerHue.accent, pulse.value, flash.value, s * 0.012f)
+            else focusGlow(c, bigR + s * 0.004f, hue.accent, pulse.value, flash.value, s * 0.012f)
         }
         if (arrows != null) turnArrows(tm, c, s * 0.5f + d * 0.03f, arrows.first, arrows.second, labelColor)
     }
