@@ -79,11 +79,14 @@ data class Setup(
     fun get(a: Adj): Int = clicks[a.key] ?: UNSET
 
     /** The value as shown: "—" while unset. */
-    fun shown(a: Adj): String = get(a).let { if (it < 0) "—" else "$it" }
+    fun shown(a: Adj): String = clicksText(get(a))
     fun psi(fork: Boolean): Int = if (fork) forkPsi else shockPsi
 
     /** [a] set to [v], kept between 0 and the adjuster's clicks (or 99 when the maker does not say). */
     fun with(a: Adj, v: Int): Setup = copy(clicks = clicks + (a.key to v.coerceIn(0, a.max ?: 99)))
+
+    /** [a] back to not set. */
+    fun unset(a: Adj): Setup = copy(clicks = clicks + (a.key to UNSET))
 
     companion object {
         /** A dial with no known value. Saved as -1. */
@@ -92,9 +95,12 @@ data class Setup(
 
     fun withPsi(kit: Kit, fork: Boolean, v: Int): Setup {
         val s = kit.part(fork).sag
-        val x = v.coerceIn(s.psiLo, s.psiHi)
+        val x = v.coerceIn(s.psiLo, s.maxPsi)
         return if (fork) copy(forkPsi = x) else copy(shockPsi = x)
     }
+
+    /** Both pressures inside what the maker allows for [kit] at its travel and stroke. */
+    fun withinLimits(kit: Kit): Setup = withPsi(kit, true, forkPsi).withPsi(kit, false, shockPsi)
 
     /** "fork_psi", "shock_psi" or an adjuster key. */
     fun getSetting(kit: Kit, k: String): Int? = when (k) {
@@ -132,6 +138,9 @@ data class Setup(
 
 data class Change(val label: String, val from: Int, val to: Int, val unit: String)
 
+/** A number of clicks as shown: "—" for a dial that is not set. */
+fun clicksText(v: Int): String = if (v < 0) "—" else "$v"
+
 /** A new setup for [kit]: the parts' catalog defaults, or the baseline for 180 lb where they give none. */
 fun defaultSetup(kit: Kit): Setup {
     val base = baseline(kit, 180, "balanced", WHEELS.first(), null)
@@ -164,7 +173,7 @@ fun parseSetup(o: JSONObject, kit: Kit, d: Setup = defaultSetup(kit)): Setup {
         clicks = clicks,
         lever = kit.shock.lever?.let { l -> s?.optString("lever", d.lever ?: l.positions.first())?.takeIf { it in l.positions } ?: d.lever ?: l.positions.first() },
         forkLever = kit.fork.lever?.let { l -> f?.optString("lever", d.forkLever ?: l.positions.first())?.takeIf { it in l.positions } ?: d.forkLever ?: l.positions.first() },
-    )
+    ).withinLimits(kit)
 }
 
 /**
@@ -186,6 +195,8 @@ fun baseline(kit: Kit, weight: Int, style: String, wheel: String, current: Setup
     }
     val psi = mapOf(true to psiFor(true), false to psiFor(false))
     val clicks = mutableMapOf<String, Int>()
+    // Dials with only the rider's own value: a riding style would move them again each time it is applied.
+    val own = mutableSetOf<String>()
     for (fork in listOf(true, false)) {
         val part = kit.part(fork)
         val row = part.chartRow(weight)
@@ -193,7 +204,8 @@ fun baseline(kit: Kit, weight: Int, style: String, wheel: String, current: Setup
         val byPsi = part.byPsi(psi.getValue(fork))
         for (a in part.adjusters) {
             val key = "${side(fork)}_${a.id}"
-            val v = row?.clicks?.get(a.id) ?: lines[a.id] ?: byPsi?.get(a.id) ?: a.start ?: part.default[a.id] ?: current?.clicks?.get(key)
+            val v = row?.clicks?.get(a.id) ?: lines[a.id] ?: byPsi?.get(a.id) ?: a.start ?: part.default[a.id]
+                ?: current?.clicks?.get(key)?.also { own += key }
             if (v != null) clicks[key] = v
         }
     }
@@ -201,6 +213,7 @@ fun baseline(kit: Kit, weight: Int, style: String, wheel: String, current: Setup
     var sPsi = psi.getValue(false)
     fun bump(fork: Boolean, id: String, d: Int) {
         val a = kit.adj(fork, id) ?: return
+        if (a.key in own) return
         val v = clicks[a.key]?.takeIf { it >= 0 } ?: return
         clicks[a.key] = (v + a.turnBy(d)).coerceIn(0, a.max ?: 99)
     }
@@ -210,8 +223,8 @@ fun baseline(kit: Kit, weight: Int, style: String, wheel: String, current: Setup
         "park" -> { fPsi += 7; sPsi += 15; bump(true, "lsc", -3); bump(true, "hsc", -2); bump(true, "hsr", -1); bump(false, "lsr", -1) }
     }
     // Keep the air inside the part's published range after the offsets above.
-    fPsi = fPsi.coerceIn(kit.fork.sag.psiLo, maxOf(kit.fork.sag.psiLo, kit.fork.sag.psiHi))
-    sPsi = sPsi.coerceIn(kit.shock.sag.psiLo, maxOf(kit.shock.sag.psiLo, kit.shock.sag.psiHi))
+    fPsi = fPsi.coerceIn(kit.fork.sag.psiLo, maxOf(kit.fork.sag.psiLo, kit.fork.sag.maxPsi))
+    sPsi = sPsi.coerceIn(kit.shock.sag.psiLo, maxOf(kit.shock.sag.psiLo, kit.shock.sag.maxPsi))
     return Setup(
         weightLbs = weight, style = style, wheel = wheel, ebike = ebike,
         forkPsi = fPsi, shockPsi = sPsi,
@@ -228,12 +241,14 @@ fun baseline(kit: Kit, weight: Int, style: String, wheel: String, current: Setup
 fun resized(old: Kit, new: Kit, setup: Setup): Setup {
     val from = baseline(old, setup.weightLbs, setup.style, setup.wheel, setup)
     val to = baseline(new, setup.weightLbs, setup.style, setup.wheel, setup)
-    return listOf(true, false).fold(setup) { s, fork ->
+    val out = listOf(true, false).fold(setup) { s, fork ->
         val dials = old.adjs.filter { it.fork == fork }
         if (s.psi(fork) != from.psi(fork) || dials.any { s.get(it) != from.get(it) }) return@fold s
         val moved = s.copy(clicks = s.clicks + dials.associate { it.key to to.get(it) })
         if (fork) moved.copy(forkPsi = to.forkPsi) else moved.copy(shockPsi = to.shockPsi)
     }
+    // A pressure the rider set can be above the maximum at the new size.
+    return out.withinLimits(new)
 }
 
 // ---------- Diagnose ----------

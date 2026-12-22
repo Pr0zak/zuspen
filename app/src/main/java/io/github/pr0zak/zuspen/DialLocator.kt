@@ -85,7 +85,7 @@ fun DialLocator(part: Part, adj: Adj, modifier: Modifier = Modifier) {
                 val lever = part.lever != null
                 val compression = part.adjusters.any { it.id == "lsc" || it.id == "hsc" }
                 when (drawing) {
-                    Drawing.Fork -> pen.fork(compression, hue(false) ?: DialHue.Black, hue(true) ?: DialHue.Red, hueOf(part.airHue))
+                    Drawing.Fork -> pen.fork(compression, hue(false) ?: DialHue.Black, hue(true) ?: DialHue.Red, hueOf(part.airHue), hueOf(part.lever?.hue ?: "black"))
                     Drawing.FloatX -> pen.floatX(compression, lever)
                     Drawing.FloatX2 -> pen.floatX2()
                     Drawing.Float -> pen.float(lever)
@@ -158,7 +158,9 @@ private class Pen(val s: DrawScope, val ink: PartInk, val reboundLit: Boolean) {
     }
 
     /** [outer]: the HSC ring; the LSC knob in it is black on every fork so far. [cap]: over the air valve. */
-    fun fork(dials: Boolean, outer: DialHue, rebound: DialHue, cap: DialHue) {
+    fun fork(dials: Boolean, outer: DialHue, rebound: DialHue, cap: DialHue, lever: DialHue) {
+        val arm = if (lever == DialHue.Black) ink.cap else lever.fill
+        val armEdge = if (lever == DialHue.Black) ink.capEdge else lever.edge ?: ink.capEdge
         val capEdge = cap.edge ?: ink.capEdge
         val l = 70f; val r = 230f
         body {
@@ -179,7 +181,7 @@ private class Pen(val s: DrawScope, val ink: PartInk, val reboundLit: Boolean) {
         }
         other {
             rect(l - 17, 60f, 34f, 15f, 4f, cap.fill, capEdge); rect(l - 8, 53f, 16f, 8f, 3f, cap.fill, capEdge)
-            if (!dials) { rect(r - 19, 60f, 38f, 15f, 4f, ink.cap, ink.capEdge); rect(r - 9, 50f, 40f, 10f, 5f, ink.cap, ink.capEdge) } // lever
+            if (!dials) { rect(r - 19, 60f, 38f, 15f, 4f, arm, armEdge); rect(r - 9, 50f, 40f, 10f, 5f, arm, armEdge) } // lever
         }
         if (dials) compression {
             rect(r - 19, 58f, 38f, 17f, 4f, outer.fill, outer.edge); ridges(r - 19, 58f, 38f, 17f, 8)
@@ -265,7 +267,7 @@ private class Pen(val s: DrawScope, val ink: PartInk, val reboundLit: Boolean) {
         }
         other {
             rect(70f, 44f, 26f, 18f, 5f, ink.cap, ink.capEdge) // air valve
-            if (lever) { stroke("M156 62 L188 100", ink.capEdge, 13f); stroke("M156 62 L188 100", ink.cap, 10f) }
+            if (lever) { stroke("M156 62 L188 100", ink.capEdge, 13f); stroke("M156 62 L188 100", DialBlue, 10f) }
             circle(cx, 54f, 31f, ink.cap, ink.capEdge)
         }
         rebound { faceKnob(cx, 54f, 23f) }

@@ -112,6 +112,7 @@ import io.github.pr0zak.zuspen.suspension.Sag
 import io.github.pr0zak.zuspen.suspension.Setup
 import io.github.pr0zak.zuspen.suspension.Symptom
 import io.github.pr0zak.zuspen.suspension.baseline
+import io.github.pr0zak.zuspen.suspension.clicksText
 import io.github.pr0zak.zuspen.suspension.defaultSetup
 import io.github.pr0zak.zuspen.suspension.resized
 import io.github.pr0zak.zuspen.suspension.kit
@@ -139,6 +140,7 @@ private data class Profile(val name: String, val setup: Setup)
 
 internal fun hueOf(name: String, rebound: Boolean = false): DialHue = when (name) {
     "blue" -> DialHue.Blue; "red" -> DialHue.Red; "black-red" -> DialHue.BlackRed; "silver" -> DialHue.Silver; "gray" -> DialHue.Gray
+    "black-blue" -> DialHue.BlackBlue; "gold" -> DialHue.Gold
     else -> if (rebound) DialHue.BlackRebound else DialHue.Black
 }
 internal val Adj.hue: DialHue get() = hueOf(a.hue, rebound)
@@ -171,7 +173,7 @@ private fun sagState(spec: Sag, r: SagReading?, psiNow: Int): SagState? {
     val pct = 100 * r.mm / spec.strokeMm
     val full = r.psi * pct / spec.targetPct
     val half = r.psi + (full - r.psi) / 2
-    val psi = (Math.round(half / spec.psiStep) * spec.psiStep).toInt().coerceIn(spec.psiLo, spec.psiHi)
+    val psi = (Math.round(half / spec.psiStep) * spec.psiStep).toInt().coerceIn(spec.psiLo, spec.maxPsi)
     return SagState(pct, kotlin.math.abs(pct - spec.targetPct) <= 1.5, r.psi != psiNow, psi, r.psi)
 }
 
@@ -190,7 +192,8 @@ private fun parseSag(o: JSONObject?): Map<String, SagReading> {
 
 // ---------- Ask AI ----------
 
-private data class AiChange(val setting: String, val label: String, val from: Int, val to: Int, val unit: String, val why: String)
+/** [from]: null for a dial that is not set. */
+private data class AiChange(val setting: String, val label: String, val from: Int?, val to: Int, val unit: String, val why: String)
 private data class AiAnswer(val summary: String, val changes: List<AiChange>, val notes: List<String>)
 
 private val AI_FEELS = listOf(
@@ -198,8 +201,9 @@ private val AI_FEELS = listOf(
     "Less brake dive on steeps", "Calmer at high speed in rough terrain",
 )
 
-/** "2 clicks clockwise (firmer)" or "add 5 psi". */
-private fun turnWords(kit: Kit, k: String, from: Int, to: Int): String {
+/** "2 clicks clockwise (firmer)", "add 5 psi", or "to 3 clicks out" when there is no value to count from. */
+private fun turnWords(kit: Kit, k: String, from: Int?, to: Int): String {
+    if (from == null) return if (k.endsWith("psi")) "to $to psi" else "to $to ${if (to == 1) "click" else "clicks"} out"
     val d = to - from
     if (k.endsWith("psi")) return if (d > 0) "add $d psi" else "let out ${-d} psi"
     val a = kit.adj(k) ?: return ""
@@ -210,7 +214,7 @@ private fun turnWords(kit: Kit, k: String, from: Int, to: Int): String {
 /** Ask the chosen provider from this phone; returns the answer or an error message. */
 private suspend fun askAi(context: android.content.Context, feel: String, setup: JSONObject): Pair<AiAnswer?, String?> = try {
     val a = io.github.pr0zak.zuspen.ai.AskAi.ask(context, feel, setup)
-    AiAnswer(a.summary, a.changes.map { AiChange(it.setting, it.label, it.from ?: 0, it.to, it.unit, it.why) }, a.notes) to null
+    AiAnswer(a.summary, a.changes.map { AiChange(it.setting, it.label, it.from, it.to, it.unit, it.why) }, a.notes) to null
 } catch (e: io.github.pr0zak.zuspen.ai.AskAi.Failure) {
     null to e.message
 } catch (e: kotlinx.coroutines.CancellationException) {
@@ -490,7 +494,8 @@ fun SuspensionScreen(onSettings: () -> Unit = {}, settingsOpen: Boolean = false)
     }
 
     fun loadProfile(p: Profile) {
-        setup = p.setup.copy(lever = setup.lever, forkLever = setup.forkLever, ebike = setup.ebike)
+        // Saved at another travel or stroke, its pressure can be above the maximum at this one.
+        setup = p.setup.copy(lever = setup.lever, forkLever = setup.forkLever, ebike = setup.ebike).withinLimits(kit)
         activeName = p.name
         sheet = null
     }
@@ -640,7 +645,7 @@ fun SuspensionScreen(onSettings: () -> Unit = {}, settingsOpen: Boolean = false)
             ) {
                 when (current) {
                     is SheetKind.Dial -> DialSheet(kit, current.adj, setup, active, onSwitch = { sheet = SheetKind.Dial(it) },
-                        onChange = { a, v -> setup = setup.with(a, v) }, onDone = { sheet = null })
+                        onChange = { a, v -> setup = setup.with(a, v) }, onUnset = { a -> setup = setup.unset(a) }, onDone = { sheet = null })
                     is SheetKind.Air -> AirSheet(kit, current.fork, setup, active, onChange = { setup = it }, onDone = { sheet = null })
                     SheetKind.Rider -> RiderSheet(kit, setup, onChange = { setup = it }, onDone = { sheet = null })
                     SheetKind.Bike -> BikeSheet(
@@ -740,20 +745,6 @@ private fun AddBikeDialog(catalog: Catalog, current: Kit, onDismiss: () -> Unit,
     var forkId by remember { mutableStateOf(current.fork.id) }
     var shockId by remember { mutableStateOf(current.shock.id) }
     val c = Avx.c
-    @Composable
-    fun radios(parts: List<Part>, picked: String, onPick: (String) -> Unit) = Column(Modifier.selectableGroup()) {
-        parts.forEach { p ->
-            Row(
-                Modifier.fillMaxWidth().heightIn(min = 48.dp).selectable(selected = p.id == picked, role = Role.RadioButton) { onPick(p.id) }
-                    .padding(vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                RadioButton(selected = p.id == picked, onClick = null)
-                Spacer(Modifier.width(8.dp))
-                Text(p.name, color = c.ink)
-            }
-        }
-    }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Add a bike") },
@@ -762,11 +753,9 @@ private fun AddBikeDialog(catalog: Catalog, current: Kit, onDismiss: () -> Unit,
                 OutlinedTextField(name, { name = it }, singleLine = true, label = { Text("Name") },
                     placeholder = { Text("e.g. Trail bike") }, modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(10.dp))
-                Lbl("Fork")
-                radios(catalog.forks, forkId) { forkId = it }
-                Spacer(Modifier.height(8.dp))
-                Lbl("Shock")
-                radios(catalog.shocks, shockId) { shockId = it }
+                PartPicker("Fork", "Choose a fork", catalog.forks, forkId) { forkId = it }
+                Spacer(Modifier.height(10.dp))
+                PartPicker("Shock", "Choose a shock", catalog.shocks, shockId) { shockId = it }
             }
         },
         confirmButton = {
@@ -801,7 +790,7 @@ private fun MatchBanner(profile: String?, changes: List<Change>, onClick: () -> 
         Text(
             when {
                 profile == null -> "No profile picked: the dials are saved as they are"
-                else -> changes.joinToString(" · ") { "${it.label} ${it.from}→${it.to}" }
+                else -> changes.joinToString(" · ") { "${it.label} ${clicksText(it.from)}→${clicksText(it.to)}" }
             },
             fontSize = 12.sp, color = c.ink2, maxLines = 2, overflow = TextOverflow.Ellipsis,
         )
@@ -886,7 +875,7 @@ private fun PartPanel(
                             }
                             // A fork whose compression is the lever: the lever drawn, its switch below.
                             !rebound && lever != null && lever.angles.isNotEmpty() -> DialTile(tile, side, label, stacked, onClick = null, dial = {
-                                LeverCap(lever.angles[lever.positions.indexOf(leverNow).coerceAtLeast(0)], lever.angles, Modifier.size(dial))
+                                LeverCap(lever.angles[lever.positions.indexOf(leverNow).coerceAtLeast(0)], lever.angles, Modifier.size(dial), hueOf(lever.hue))
                             }) {
                                 Text(leverNow!!.lowercase().replaceFirstChar { it.uppercase() }, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = c.ink)
                             }
@@ -933,22 +922,6 @@ private fun BikeSheet(
     val c = Avx.c
     var field by remember(name) { mutableStateOf(name) }
     var confirmDelete by remember { mutableStateOf(false) }
-    @Composable
-    fun option(on: Boolean, title: String, lines: List<Pair<String, Color>>, onClick: () -> Unit) {
-        Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
-                .background(if (on) c.accentSoft else c.panel2)
-                .border(1.dp, if (on) c.accent.copy(alpha = 0.5f) else c.line, RoundedCornerShape(12.dp))
-                .selectable(selected = on, role = Role.RadioButton, onClick = onClick).padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(title, fontWeight = FontWeight.SemiBold, color = if (on) c.accent else c.ink)
-                lines.forEach { (t, col) -> Text(t, fontSize = 12.sp, color = col) }
-            }
-            if (on) Icon(Icons.Filled.CheckCircle, null, tint = c.accent, modifier = Modifier.size(20.dp))
-        }
-    }
     SheetTitle("Your bike")
     Row(verticalAlignment = Alignment.CenterVertically) {
         OutlinedTextField(field, { field = it }, singleLine = true, label = { Text("Name") }, modifier = Modifier.weight(1f))
@@ -960,13 +933,10 @@ private fun BikeSheet(
     Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         for (forkSide in listOf(true, false)) {
             val now = kit.part(forkSide)
-            Lbl(if (forkSide) "Fork" else "Shock")
-            (if (forkSide) catalog.forks else catalog.shocks).forEach { p ->
-                val lines = listOfNotNull(p.note?.let { it to c.mute })
-                option(p.id == now.id, p.name, lines) {
-                    if (p.id != now.id) onPick(if (forkSide) catalog.kit(p.id, kit.shock.id, null, kit.shock.sag.strokeMm) else catalog.kit(kit.fork.id, p.id, kit.fork.sag.strokeMm, null))
-                }
+            PartPicker(if (forkSide) "Fork" else "Shock", if (forkSide) "Choose a fork" else "Choose a shock", if (forkSide) catalog.forks else catalog.shocks, now.id) { id ->
+                if (id != now.id) onPick(if (forkSide) catalog.kit(id, kit.shock.id, null, kit.shock.sag.strokeMm) else catalog.kit(kit.fork.id, id, kit.fork.sag.strokeMm, null))
             }
+            now.note?.let { Text(it, fontSize = 12.sp, color = c.mute) }
             val sizes = (catalog.fork(now.id) ?: catalog.shock(now.id))?.sizes.orEmpty().plus(now.sag.strokeMm).distinct().sorted()
             if (sizes.size > 1) {
                 Spacer(Modifier.height(4.dp))
@@ -1150,7 +1120,7 @@ private fun SheetButtons(secondary: String, secondaryEnabled: Boolean, onSeconda
 }
 
 @Composable
-private fun DialSheet(kit: Kit, adj: Adj, setup: Setup, active: Profile?, onSwitch: (Adj) -> Unit, onChange: (Adj, Int) -> Unit, onDone: () -> Unit) {
+private fun DialSheet(kit: Kit, adj: Adj, setup: Setup, active: Profile?, onSwitch: (Adj) -> Unit, onChange: (Adj, Int) -> Unit, onUnset: (Adj) -> Unit, onDone: () -> Unit) {
     val v = setup.get(adj)
     val pv = active?.setup?.get(adj)
     val partner = kit.partner(adj)
@@ -1210,8 +1180,8 @@ private fun DialSheet(kit: Kit, adj: Adj, setup: Setup, active: Profile?, onSwit
     Spacer(Modifier.height(16.dp))
     // The way back to the profile is on the Reset button: the value, and the clicks and
     // direction (↻ clockwise, ↺ counter-clockwise) when the dial is off it.
-    val back = if (pv == null || pv == v || v < 0) "" else " · ${kotlin.math.abs(v - pv)} ${if (pv < v) "↻" else "↺"}"
-    SheetButtons(if (pv != null) "Reset to $pv$back" else "Reset", pv != null && pv != v, { pv?.let { onChange(adj, it) } }, "Done", onDone)
+    val back = if (pv == null || pv == v || v < 0 || pv < 0) "" else " · ${kotlin.math.abs(v - pv)} ${if (pv < v) "↻" else "↺"}"
+    SheetButtons(if (pv != null) "Reset to ${clicksText(pv)}$back" else "Reset", pv != null && pv != v, { pv?.let { if (it < 0) onUnset(adj) else onChange(adj, it) } }, "Done", onDone)
 }
 
 @Composable
@@ -1321,7 +1291,7 @@ private fun ProfileSheet(
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Avx.c.warn.copy(alpha = 0.12f)).border(1.dp, Avx.c.warn.copy(alpha = 0.35f), RoundedCornerShape(14.dp)).padding(12.dp)) {
             Text("${changes.size} unsaved ${if (changes.size == 1) "change" else "changes"} from \"$activeName\"", fontWeight = FontWeight.Bold, color = Avx.c.warn)
             changes.forEach { c ->
-                Text("${c.label}: ${c.from} → ${c.to}${if (c.unit == "psi") " psi" else ""}", style = AvxType.mono, color = Avx.c.ink)
+                Text("${c.label}: ${clicksText(c.from)} → ${clicksText(c.to)}${if (c.unit == "psi") " psi" else ""}", style = AvxType.mono, color = Avx.c.ink)
             }
             Spacer(Modifier.height(8.dp))
             Button(shape = AvxButtonShape, onClick = onSave, modifier = Modifier.fillMaxWidth()) { Text("Save to \"$activeName\"") }
@@ -1377,7 +1347,7 @@ private fun DiagnosePage(kit: Kit, setup: Setup, onApply: (Symptom) -> Unit) {
     Spacer(Modifier.height(10.dp))
     Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         val fitting = SYMPTOMS.filter { it.fits(kit, setup) }
-        if (fitting.isEmpty()) Text("No symptom here applies to this bike's dials.", fontSize = 13.sp, color = Avx.c.ink2)
+        if (fitting.isEmpty()) Text(if (SYMPTOMS.any { it.fits(kit) }) "The symptoms for this bike use dials that are not set yet (shown as —)." else "No symptom here applies to this bike's dials.", fontSize = 13.sp, color = Avx.c.ink2)
         fitting.forEach { s ->
             val on = picked?.id == s.id
             Column(
@@ -1567,7 +1537,7 @@ private fun AskPage(
                         Row(verticalAlignment = Alignment.Bottom) {
                             Text(ch.label, fontWeight = FontWeight.Bold, color = if (done) c.mute else c.ink)
                             Spacer(Modifier.width(8.dp))
-                            Text("${ch.from} → ${ch.to}${if (ch.unit == "psi") " psi" else ""}", style = AvxType.num(15), color = if (done) c.mute else c.warn)
+                            Text("${ch.from ?: "—"} → ${ch.to}${if (ch.unit == "psi") " psi" else ""}", style = AvxType.num(15), color = if (done) c.mute else c.warn)
                         }
                         Text(if (done) "applied" else turnWords(kit, ch.setting, ch.from, ch.to), style = AvxType.mono, fontSize = 11.sp, color = c.ink2)
                         Text(ch.why, fontSize = 12.5.sp, color = c.ink2)

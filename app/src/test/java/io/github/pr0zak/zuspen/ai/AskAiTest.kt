@@ -33,6 +33,13 @@ class AskAiTest {
         assertEquals("Fork LSC", out[0].label)
     }
 
+    @Test fun a_dial_that_is_not_set_has_no_value_to_count_from() {
+        val setup = JSONObject().put("fork", JSONObject().put("psi", 80).put("lsc", -1))
+        val out = AskAi.clean(listOf(ch("fork_lsc", 3)), setup, Catalog.parse(File("src/main/assets/suspension-catalog.json").readText()).kit("rs-zeb-select-2026"))
+        assertEquals(null, out.single().from)
+        assertEquals(3, out.single().to)
+    }
+
     @Test fun prompt_names_the_bikes_parts_and_ranges() {
         val p = AskAi.systemPrompt(kit)
         assertTrue(p.contains("Fork: FOX 36 Factory GRIP X2, 160 mm travel"))

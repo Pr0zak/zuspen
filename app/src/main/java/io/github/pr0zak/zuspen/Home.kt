@@ -69,6 +69,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.pr0zak.zuspen.suspension.Catalog
@@ -232,30 +234,39 @@ internal fun FirstBikeScreen(catalog: Catalog, onDone: (FirstBike) -> Unit) {
     }
 }
 
-/** A labelled field that opens the list of parts. */
+/** A labelled field that opens the list of parts, under a heading per maker. */
 @Composable
-private fun PartPicker(label: String, hint: String, parts: List<Part>, picked: String?, onPick: (String) -> Unit) {
+internal fun PartPicker(label: String, hint: String, parts: List<Part>, picked: String?, onPick: (String) -> Unit) {
     val c = Avx.c
     var open by remember { mutableStateOf(false) }
+    val focus = androidx.compose.ui.platform.LocalFocusManager.current
+    Column {
     Text(label, fontSize = 13.sp, color = c.ink2)
     Spacer(Modifier.height(6.dp))
     Box {
         val shape = RoundedCornerShape(14.dp)
         Row(
             Modifier.fillMaxWidth().clip(shape).background(c.panel).border(1.dp, c.line, shape)
-                .clickable(role = Role.DropdownList, onClickLabel = hint) { open = true }.heightIn(min = 52.dp).padding(horizontal = 16.dp, vertical = 10.dp),
+                .clickable(role = Role.DropdownList, onClickLabel = hint) { focus.clearFocus(); open = true }.heightIn(min = 52.dp).padding(horizontal = 16.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(parts.firstOrNull { it.id == picked }?.name ?: hint, color = if (picked == null) c.ink2 else c.ink, modifier = Modifier.weight(1f))
             Icon(Icons.Filled.KeyboardArrowDown, null, tint = c.accent)
         }
-        DropdownMenu(open, { open = false }, shape = shape, containerColor = c.panel, border = androidx.compose.foundation.BorderStroke(1.dp, c.line)) {
-            parts.forEach { p ->
+        // A menu as tall as the screen runs under the navigation bar, and its last rows cannot be reached.
+        val tallest = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.6f).dp
+        DropdownMenu(open, { open = false }, Modifier.heightIn(max = tallest), shape = shape, containerColor = c.panel, border = androidx.compose.foundation.BorderStroke(1.dp, c.line)) {
+            // The maker is the first word of every name in the catalog.
+            for ((maker, list) in parts.groupBy { it.name.substringBefore(' ') }) {
+              Text(maker, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = c.ink2, modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 2.dp).semantics { heading() })
+              list.forEach { p ->
                 DropdownMenuItem(
-                    { Text(p.name, color = if (p.id == picked) c.accent else c.ink) }, { onPick(p.id); open = false },
+                    { Text(p.name.substringAfter(' '), color = if (p.id == picked) c.accent else c.ink) }, { onPick(p.id); open = false },
                     trailingIcon = { if (p.id == picked) Icon(Icons.Filled.Check, "Picked", tint = c.accent, modifier = Modifier.width(20.dp)) },
                 )
+              }
             }
         }
+    }
     }
 }

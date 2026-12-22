@@ -76,6 +76,10 @@ enum class DialHue(val fill: Color, val accent: Color, val edge: Color? = null, 
     Red(Color(0xFFD6352F), Color(0xFFFF6B62)),
     /** A black compression dial; the grey rim keeps it visible on the dark theme. */
     Black(Color(0xFF2A2D33), Color(0xFF5B9BFF), Color(0xFF7D8590)),
+    /** A black compression dial with a blue rim. */
+    BlackBlue(Color(0xFF2A2D33), Color(0xFF5B9BFF), Color(0xFF2F6FE0)),
+    /** The gold lever of a Marzocchi GRIP fork. */
+    Gold(Color(0xFFD99A1C), Color(0xFF5B9BFF), Color(0xFF8A5F0A), Color(0xFF1B1E23)),
     /** A black rebound dial. */
     BlackRebound(Color(0xFF2A2D33), Color(0xFFFF6B62), Color(0xFF7D8590)),
     /** A black rebound knob with a red rim (RockShox shocks). */
@@ -96,8 +100,6 @@ private const val A0 = 135f
 private val NumIdle = Color(0xFF8A909A)
 /** Gap between the outer ring and the inner knob (hardware, both themes). */
 private val RingGap = Color(0xFF121418)
-private val CapBlack = Color(0xFF2A2D33)
-private val LeverEdge = Color(0xFF7D8590)
 
 /** Theme colours the dial needs, read in composition and passed to the draw code. */
 private class DialTheme(val base: Color, val line: Color, val tick: Color, val ink: Color, val dark: Boolean) {
@@ -425,7 +427,9 @@ fun ConcentricDial(
 
 /** A lever that turns around a cap, pointing at [angle] (degrees clockwise from 12 o'clock); [angles] are its positions. */
 @Composable
-fun LeverCap(angle: Float, angles: List<Float>, modifier: Modifier = Modifier) {
+fun LeverCap(angle: Float, angles: List<Float>, modifier: Modifier = Modifier, hue: DialHue = DialHue.Black) {
+    val fill = hue.fill
+    val rim = hue.edge ?: fill
     val t = dialTheme()
     val turned by androidx.compose.animation.core.animateFloatAsState(angle, tween(220), label = "lever")
     Canvas(modifier) {
@@ -433,11 +437,12 @@ fun LeverCap(angle: Float, angles: List<Float>, modifier: Modifier = Modifier) {
         val r = size.minDimension * 0.27f
         baseDisc(t, c, r * 1.12f)
         for (a in angles) drawLine(t.tick, polar(c, r * 1.66f, a), polar(c, r * 1.8f, a), strokeWidth = r * 0.07f, cap = StrokeCap.Round)
-        drawCircle(CapBlack, r, c)
+        drawCircle(fill, r, c)
+        if (hue != DialHue.Black) drawCircle(rim, r, c, style = Stroke(r * 0.07f))
         // The arm: a lighter edge, so it shows on the dark panel as well as the light one.
-        drawLine(LeverEdge, c, polar(c, r * 1.36f, turned), strokeWidth = r * 0.62f, cap = StrokeCap.Round)
-        drawLine(CapBlack, c, polar(c, r * 1.36f, turned), strokeWidth = r * 0.5f, cap = StrokeCap.Round)
-        drawLine(Color.White, polar(c, r * 0.55f, turned), polar(c, r * 1.4f, turned), strokeWidth = r * 0.12f, cap = StrokeCap.Round)
+        drawLine(rim, c, polar(c, r * 1.36f, turned), strokeWidth = r * 0.62f, cap = StrokeCap.Round)
+        drawLine(fill, c, polar(c, r * 1.36f, turned), strokeWidth = r * 0.5f, cap = StrokeCap.Round)
+        drawLine(hue.mark, polar(c, r * 0.55f, turned), polar(c, r * 1.4f, turned), strokeWidth = r * 0.12f, cap = StrokeCap.Round)
         drawCircle(RingGap, r * 0.2f, c)
     }
 }

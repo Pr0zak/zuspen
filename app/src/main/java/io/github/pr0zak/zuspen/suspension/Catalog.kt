@@ -62,10 +62,15 @@ data class Sag(
     val mmStep: Double,
     val what: String,
     val how: String,
-)
+    /** A lower maximum pressure (second) from this stroke in mm (first) up. */
+    val hiLong: Pair<Double, Int>? = null,
+) {
+    /** The highest pressure the maker allows at this size. */
+    val maxPsi: Int get() = hiLong?.takeIf { strokeMm >= it.first }?.second ?: psiHi
+}
 
 /** [angles]: where a lever that turns around a cap points for each position, degrees clockwise from 12 o'clock; empty for a switch. */
-data class Lever(val label: String, val positions: List<String>, val angles: List<Float> = emptyList())
+data class Lever(val label: String, val positions: List<String>, val angles: List<Float> = emptyList(), val hue: String = "black")
 
 /** Which of the app's drawings shows where a part's dials sit; [id] is its name in the catalog. */
 enum class Drawing(val id: String) { Fork("fork"), Float("float"), FloatX("float-x"), FloatX2("float-x2") }
@@ -250,14 +255,15 @@ data class Part(
                 id = o.getString("id"), fork = fork, name = o.getString("name"), short = o.optString("short").ifBlank { o.getString("name") },
                 travelMm = o.optInt("travel_mm", 0).takeIf { it > 0 },
                 sag = Sag(s.getDouble("target_pct"), s.getDouble("stroke_mm"), s.getInt("psi_step"), s.getInt("psi_lo"), s.getInt("psi_hi"),
-                    s.getDouble("mm_step"), s.getString("what"), s.getString("how")),
+                    s.getDouble("mm_step"), s.getString("what"), s.getString("how"),
+                    s.optJSONObject("psi_hi_long")?.let { it.getDouble("from_mm") to it.getInt("psi") }),
                 airWhere = o.optString("air_where").ifBlank { "Air valve" },
                 airHue = o.optString("air_hue", "black"),
                 lever = o.optJSONObject("lever")?.let { l ->
                     val positions = l.getJSONArray("positions").let { a -> (0 until a.length()).map { a.getString(it) } }
                     val angles = l.optJSONArray("angles")?.let { a -> (0 until a.length()).map { a.getDouble(it).toFloat() } } ?: emptyList()
                     require(angles.isEmpty() || angles.size == positions.size) { "${o.optString("id")}: lever angles do not match its positions" }
-                    Lever(l.getString("label"), positions, angles)
+                    Lever(l.getString("label"), positions, angles, l.optString("hue", "black"))
                 },
                 adjusters = adj,
                 chart = chart,

@@ -258,4 +258,60 @@ class SetupTest {
         assertEquals("Turn the fork's compression knob 2 clicks clockwise (firmer). It props the front up under braking, and hits feel firmer too.",
             SYMPTOMS.first { it.id == "brake_dive" }.remedy(g))
     }
+
+    @Test
+    fun marzocchi_starts_from_its_own_charts() {
+        fun fork(id: String) = cat.kit(id).let { k -> baseline(k, 180, "balanced", "29", null).let { listOf(it.forkPsi, it.v(k, "fork_lsr")) } }
+        assertEquals(listOf(80, 7), fork("mz-z1-grip"))
+        assertEquals(listOf(80, 7), fork("mz-z1-rail"))
+        assertEquals(listOf(79, 7), fork("mz-super-z"))
+        assertEquals(listOf(86, 8), fork("mz-z2"))
+        assertEquals(listOf(96, 7), fork("mz-z2-ebike"))
+        val k = cat.kit(shockId = "mz-bomber-air")
+        val s = baseline(k, 210, "balanced", "29", null)
+        assertEquals(listOf(210, 5), listOf(s.shockPsi, s.v(k, "shock_lsr")))
+    }
+
+    /** RockShox's 2027 chart: ZEB Select at 170 mm, 137-150 psi for 180-200 lb; Lyrik Base at 160 mm, 80-90 psi. */
+    @Test
+    fun cheaper_rockshox_forks_start_from_their_own_values() {
+        fun fork(id: String) = cat.kit(id).let { k -> k to baseline(k, 180, "balanced", "29", null) }
+        assertEquals(137, fork("rs-zeb-select-2027").second.forkPsi)
+        assertEquals(80, fork("rs-lyrik-base-2027").second.forkPsi)
+        // The 2026 and 2027 charts, 20-25 psi above the 2025 one: 105 psi for 180 lb at 140 mm.
+        assertEquals(105, fork("rs-psylo-gold").second.forkPsi)
+        // RockShox gives no click count for this dial, so the app gives no starting click.
+        val (k, s) = fork("rs-zeb-select-2026")
+        assertEquals(Setup.UNSET, s.v(k, "fork_lsc"))
+        assertEquals(12, s.v(k, "fork_lsr"))
+    }
+
+    @Test
+    fun a_pressure_above_the_maximum_at_the_new_size_comes_down() {
+        val short = cat.kit("rs-zeb-rc2-2027", "rs-vivid-rc2t", null, 65.0)
+        val long = cat.kit("rs-zeb-rc2-2027", "rs-vivid-rc2t", null, 75.0)
+        val s = baseline(short, 180, "balanced", "29", null).withPsi(short, false, 350)
+        assertEquals(350, s.shockPsi)
+        assertEquals(300, resized(short, long, s).shockPsi)
+    }
+
+    /** The ZEB Select's compression dial has no published start: only the rider sets it. */
+    @Test
+    fun a_riding_style_does_not_move_a_dial_only_the_rider_has_set() {
+        val k = cat.kit("rs-zeb-select-2026")
+        val a = k.adj("fork_lsc")!!
+        var s = baseline(k, 180, "balanced", "29", null)
+        assertEquals("—", s.shown(a))
+        s = s.with(a, 6)
+        repeat(3) { s = baseline(k, 180, "park", "29", s) }
+        assertEquals(6, s.get(a))
+        assertEquals("—", s.unset(a).shown(a))
+    }
+
+    @Test
+    fun a_saved_pressure_above_the_maximum_loads_at_the_maximum() {
+        val k = cat.kit("rs-zeb-rc2-2027", "rs-vivid-rc2t", null, 75.0)
+        val o = baseline(k, 180, "balanced", "29", null).copy(shockPsi = 340).toJson(k)
+        assertEquals(300, parseSetup(o, k).shockPsi)
+    }
 }

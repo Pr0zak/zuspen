@@ -58,11 +58,12 @@ class CatalogTest {
     }
 
     @Test
-    fun manuals_are_the_makers_pages_and_only_the_rhythm_has_none() {
+    fun manuals_are_the_makers_pages_and_two_parts_have_none() {
         val parts = cat.forks + cat.shocks
-        assertEquals(listOf("fox-float-rhythm"), parts.filter { it.manuals.isEmpty() }.map { it.id })
+        assertEquals(listOf("mz-super-z", "fox-float-rhythm"), parts.filter { it.manuals.isEmpty() }.map { it.id })
         for (p in parts) for (m in p.manuals) {
             val sites = if (p.id.startsWith("rs-")) listOf("https://docs.sram.com/en-US/publications/", "https://trailhead.rockshox.com/en/product/")
+                else if (p.id.startsWith("mz-")) listOf("https://tech.ridefox.com/img/help/page2836-KNVM/")   // FOX owns Marzocchi
                 else listOf("https://tech.ridefox.com/bike/owners-manuals/")
             assertTrue(m.url, sites.any { m.url.startsWith(it) })
         }
@@ -103,11 +104,27 @@ class CatalogTest {
         assertEquals(mapOf("hsc" to "blue", "lsc" to "black", "hsr" to "red", "lsr" to "red"), hues(cat.defaultFork))
         assertEquals("blue", cat.defaultFork.airHue)
         assertEquals("black", cat.fork("fox36-performance-grip")!!.airHue)
-        for (f in cat.forks.filter { it.id.startsWith("rs-") }) assertEquals(f.id, setOf("black"), hues(f).values.toSet() + f.airHue)
+        for (f in cat.forks.filter { it.id.startsWith("rs-") }) {
+            assertEquals(f.id, "black", hues(f)["lsr"]); assertEquals(f.id, "black", f.airHue)
+        }
         assertEquals(mapOf("hsc" to "silver", "lsc" to "black", "lsr" to "black"), hues(cat.shock("rs-superdeluxe-rc2t-2026")!!))
         assertEquals(mapOf("hsc" to "blue", "lsc" to "gray", "lsr" to "black-red"), hues(cat.shock("rs-superdeluxe-rc2t-2027")!!))
-        val known = setOf("blue", "red", "black", "black-red", "silver", "gray")
-        for (p in cat.forks + cat.shocks) assertTrue(p.id, known.containsAll(hues(p).values + p.airHue))
+        val known = setOf("blue", "red", "black", "black-red", "silver", "gray", "black-blue", "gold")
+        for (p in cat.forks + cat.shocks) assertTrue(p.id, known.containsAll(hues(p).values + p.airHue + listOfNotNull(p.lever?.hue)))
+    }
+
+    @Test
+    fun a_long_stroke_vivid_has_a_lower_maximum() {
+        for (s in cat.shocks.filter { it.id.startsWith("rs-vivid") }) {
+            assertEquals(s.id, listOf(360, 360, 300, 300), listOf(55.0, 65.0, 67.5, 75.0).map { s.sized(it).sag.maxPsi })
+        }
+        assertEquals(360, cat.shock("rs-superdeluxe-rc2t-2027")!!.sag.maxPsi)
+    }
+
+    /** The part lists are grouped by the first word of the name. */
+    @Test
+    fun part_names_start_with_the_maker() {
+        for (p in cat.forks + cat.shocks) assertTrue(p.name, p.name.substringBefore(' ') in setOf("FOX", "Marzocchi", "RockShox"))
     }
 
     /** The main screen draws one compression and one rebound tile per part: a single dial, an outer and inner pair, or two dials of their own. */

@@ -35,6 +35,22 @@ None of these has an E-Bike+ column. Manuals: [34 2026](https://tech.ridefox.com
 [40 2026](https://tech.ridefox.com/bike/owners-manuals/3102/fork--2026-40mm),
 [40 2027](https://tech.ridefox.com/bike/owners-manuals/3167/fork--2027-40mm).
 
+## Fork pressure and rebound: Marzocchi
+
+FOX owns Marzocchi and hosts its guides. Each prints pressure and rebound by rider weight, 120–250 lb, 15–20% sag, 120 psi maximum
+(Z2 E-Bike+ 140) and 40 psi minimum for the Z1, which the app uses for all of them. Rebound goes from 13 clicks out for
+the lightest rider to 1 for the heaviest (Z2 13 to 2, Z2 E-Bike+ 10 to 1); no guide gives the number of clicks on the knob.
+
+- **Bomber Z1:** 55–106 psi. The [tuning guide](https://tech.ridefox.com/img/help/page2836-KNVM/inline/605-00-256_RevB_DJ-Z1_TuningGuide.pdf)
+  for the GRIP fork and the [owner's guide](https://cdn.shopify.com/s/files/1/0618/4989/5143/files/605-00-311_REV_B_-_Marzocchi_BOMBER_Z1_Owners_Guide.pdf)
+  for the RAIL fork (2024 on) have the same numbers.
+- **Super Z:** 54–104 psi, from the [Bomber Z owner's guide](https://cdn.shopify.com/s/files/1/1640/5435/files/605-00-323_REV_A_-_Marzocchi_BOMBER_Z_Fork_Owners_Guide.pdf).
+  That guide is on a shop's file server and not on FOX's site, so the app has no manual link for this fork.
+- **Bomber Z2:** 58–114 psi, and a column of its own for the E-Bike+ version, 65–126 psi
+  ([guide](https://tech.ridefox.com/img/help/page2836-KNVM/inline/605-00-237-%20RevA_Z2_TuningGuide.pdf)). The two are separate parts in the app.
+
+The compression lever of these forks turns from open to firm without clicks, so the app has two positions for it.
+
 ## Fork pressure and rebound: RockShox
 
 RockShox prints pressure by rider weight and fork travel, and its TrailHead site has the formula behind the chart. The
@@ -49,9 +65,17 @@ every pressure is within 1 psi. The app uses the lines from 80 to 260 lb and hol
 - **Sag:** the manual sets these forks by the chart and not by sag, and gives 20–30% as the general range. The app's
   target is 20%.
 - **2027 ZEB and Lyrik** have the Linear XL air spring, with pressures about twice those of the earlier forks.
-- **Pike:** the 2023–2024 chart is 5 psi lower than the 2025–2027 one.
+- **Pike:** the 2023–2024 chart is 5 psi lower than the 2025–2027 one. The Ultimate has an entry for each; the Select and Base
+  did not change model code, so they have one entry with the newer chart.
 
-Maximum pressure: ZEB 148 psi and Lyrik and Pike 163 psi (DebonAir+), 300 psi for Linear XL. The 2024 chart gives the
+- **Select, Base, Psylo and Domain** (added 2026-12-22) use the same data. RockShox starts their compression dial fully
+  open and gives no number of clicks for it or for rebound, so the app shows "—" for compression and draws no scale.
+- **Psylo Gold:** TrailHead still has the pressures of the 2025 chart. The 2026 and 2027 charts are 20–25 psi higher, and
+  the app uses those. The Psylo Silver at 130 mm also follows the printed chart; TrailHead is up to 5 psi lower.
+
+The new forks were compared with the newest printed chart at six weights and every travel: all within 1 psi.
+
+Maximum pressure: ZEB 148 psi and Lyrik and Pike 163 psi (DebonAir+), 300 psi for Linear XL, Domain 148, Psylo Gold 194, Psylo Silver 250. The 2024 chart gives the
 Pike 194 psi at 120 mm; the app keeps 163 for every travel.
 
 Sources: the front suspension specification sheets for 2024 to 2027, the
@@ -73,8 +97,16 @@ uses the same table as the Float X Performance.
 
 RockShox gives the same pressure rule (rider weight with gear in lb as psi) with 30% sag, ±5%. Starting rebound is
 TrailHead's formula: fully open at 80 lb, 1 click out at 320 lb, a straight line between, with 15 lb added for an e-bike.
-Compression starts in the middle, 2 clicks out. The Vivid's maximum is 360 psi, or 300 psi with 5 or 6 Bottomless
-Tokens. No maximum was found for the Super Deluxe; the app stops at 350 psi, the limit of RockShox's shock pump.
+Compression starts in the middle, 2 clicks out. The maximum is 360 psi: it is printed on the Super Deluxe and Deluxe stickers
+and in the manual for the Vivid. The manual lowers it to 300 psi for the 2027 Vivid with a stroke of 67.5–75 mm, or
+with 5 or 6 Bottomless Tokens. The app applies the stroke limit to every Vivid (the 2024–2026 Vivid Ultimate shares an entry with the
+2027 one and allows 360) and does not know about tokens.
+
+The RCT, RT and R versions have no rule of their own on TrailHead. The app assumes the Ultimate's rule for pressure and rebound where
+the number of rebound clicks is known (Super Deluxe, Vivid). The Deluxe has no published count, so its rebound shows "—".
+
+The Marzocchi Bomber Air uses rider weight in lb as psi, 25–30% sag and a 350 psi maximum. Its rebound table by air pressure is the same as FOX's
+([guide](https://tech.ridefox.com/img/help/page2836-KNVM/inline/605-00-269_REV_A%202022%20Marzocchi%20Bomber%20Air%20Shock%20Owners%20Guide%20Rev%20A_FINAL.pdf)).
 
 ## Dials
 
@@ -96,6 +128,12 @@ Tokens. No maximum was found for the Super Deluxe; the app stops at 350 psi, the
 | ZEB, Lyrik, Pike Ultimate and Select+ (Charger 3, 3.1, 3.2 RC2) | HSC 5 positions (4 clicks), LSC 15 (14 clicks), rebound 18 (17 clicks) |
 | Super Deluxe Ultimate RC2T | HSC and LSC 5 positions each (4 clicks); rebound 15 (14 clicks; RockShox lists 14–15 before 2027); Threshold lever |
 | Vivid Ultimate RC2T | HSC and LSC 5 positions each (4 clicks); rebound 20 (19 clicks); Threshold lever |
+| ZEB, Lyrik, Pike Select and Base; Psylo Silver | One compression dial and rebound; no click counts published |
+| Psylo Gold, Domain Gold | Compression dial with three positions (Open, Pedal, Firm); rebound, no count published |
+| Super Deluxe and Vivid RCT / RT / R | One compression dial (no count published) and lever / lever / neither. Rebound as the Ultimate |
+| Deluxe Select+ RT, Select R | Rebound, no count published; lever on the RT |
+| Marzocchi Super Z, Z1, Z2 | Compression lever that turns from open to firm; rebound, no count published |
+| Marzocchi Bomber Air | Compression dial that turns from open to firm without clicks; rebound 10 clicks ([Flow's test](https://flowmountainbike.com/tests/marzocchi-bomber-air-shock-review/)) |
 
 The GRIP X and GRIP SL click counts are from [Enduro's 2025 damper test](https://enduro-mtb.com/en/fox-fork-gripx2-gripx-gripsl-2025-review/),
 not from FOX, and were measured on 2025 forks. Sources give 16 or 18 LSC clicks for the GRIP X2; the 40 uses 16, from
@@ -108,7 +146,7 @@ agrees with TrailHead's limit of 17. On a dial with 4 clicks, Symptoms and the r
 
 On the RC2T shocks HSC is a 3 mm hex socket and LSC a knob of its own, so the app draws two dials. Rebound is a ring below the
 eyelet on the 2023–2026 Super Deluxe and a knob on the 2027 one. The bottom-out adjusters (2027 ZEB and Lyrik Ultimate, Vivid) are not
-in the app. These shocks have no location drawing yet.
+in the app. RockShox and Marzocchi shocks have no location drawing yet.
 
 Shapes, from the drawings in the 2026 manuals (checked 2026-12-21): the Float X2 compression adjusters are hex
 sockets (HSC 6 mm, LSC 3 mm) and so is its LSR (3 mm), while its HSR is a knob; the GRIP and RAIL levers turn around
@@ -122,11 +160,21 @@ the scale stays blue for compression and red for rebound, so the two can be told
 |---|---|---|---|---|
 | FOX GRIP X2, GRIP X (Factory) | HSC blue, LSC black | red | blue | Press photos of the 36 and 38; rebound also in FOX's 40 manual |
 | FOX GRIP, GRIP SL, AWL HD RAIL 2.0 | black lever (40 GRIP: black knob) | red | black | Photo of a GRIP SL fork; the others follow it |
-| FOX Float X | blue | red | black | FOX's manual (dials only) |
-| FOX Float | none | red | black | Not confirmed |
-| FOX Float X2 | HSC blue, LSC black | red | black | Not confirmed |
-| RockShox ZEB, Lyrik, Pike | black | black | black | sram.com product photos |
+| FOX Float X | blue, blue lever | red | black | BikeRadar's photos |
+| FOX Float | none, blue lever | red | black | Pictures in FOX's manual; the 2026 manual also shows a black version. No photo found for the air cap |
+| FOX Float X2 | HSC blue, LSC black (silver or black in photos) | red | black | Flow's and Enduro's photos; air cap not visible |
+| Marzocchi Z1 GRIP | gold lever | black | black | MBR's photo for the lever; the rest not confirmed |
+| Marzocchi Super Z, Z1 RAIL, Z2 | black lever | black | black | Not confirmed |
+| Marzocchi Bomber Air | gray | red | black | Flow's photos |
+| RockShox ZEB, Lyrik, Pike Ultimate and Select+ | black | black | black | sram.com product photos |
+| ZEB, Lyrik, Pike Select; Pike Base | black (2027 ZEB and Lyrik: with a blue ring) | black | black | sram.com product photos |
+| ZEB, Lyrik Base 2027 | silver with a blue ring | black | black | sram.com product photos |
+| ZEB, Lyrik Base 2023–2026 | black | black | black | Not confirmed |
+| Psylo, Domain | black with a blue ring | black | black | sram.com product photos |
 | Super Deluxe 2023–2026 | HSC silver with a blue ring, LSC black | black | black | sram.com product photos |
+| Super Deluxe RCT 2025–2026 | silver with a blue ring | black | black | sram.com product photos |
+| Super Deluxe and Vivid RCT 2027 | blue | black with a red edge | black | sram.com product photos |
+| Deluxe | none | black with a red edge | black | sram.com product photos |
 | Super Deluxe 2027 | HSC blue, LSC gray | black with a red edge | black | sram.com product photos |
 | Vivid | HSC blue (silver with a blue ring before 2027), LSC black | black with a red edge | black | sram.com product photos |
 
@@ -141,8 +189,9 @@ manual to check that against. The Float X2's optional firm lever is on the far s
 Not settled: FOX's current [Float X page](https://ridefox.com/products/my27-fox-floatx-neo) lists 11 LSC and 16 LSR
 clicks; the catalog has 10 and 14 for the Float X Factory.
 
-Each part's `manuals` are FOX's own pages. FOX's site answers 200 for any manual address, so check a new link by its
-page title, not by the status code. The Float Rhythm has no manual.
+Each part's `manuals` are the maker's own pages. FOX's site answers 200 for any manual address, so check a new link by its
+page title, not by the status code. The Float Rhythm and the Marzocchi Super Z have no
+manual link.
 
 FOX disagrees with itself in two places: GRIP rebound is listed as 10 clicks but its starting table goes to 13, and
 RAIL rebound is listed as 9 clicks but its tables go to 13.
@@ -154,4 +203,4 @@ The catalog's `sizes` list the common ones; the first is the default.
 
 ## Still to add (Zote task 5cstspri)
 
-RockShox Select+ and Select shocks (RCT, RT), Select and Base forks (Charger RC, Delta RC), Marzocchi, and others.
+Other makers (Öhlins, DVO, Manitou, SR Suntour and more), coil shocks, and RockShox's cross-country forks (SID, Reba, Recon, Judy).

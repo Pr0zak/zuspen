@@ -46,7 +46,7 @@ object AskAi {
             val part = kit.part(fork)
             val side = if (fork) "fork" else "shock"
             val name = if (fork) "Fork" else "Shock"
-            out["${side}_psi"] = Spec("$name air", side, "psi", part.sag.psiLo, part.sag.psiHi, "psi", part.sag.psiStep)
+            out["${side}_psi"] = Spec("$name air", side, "psi", part.sag.psiLo, part.sag.maxPsi, "psi", part.sag.psiStep)
             kit.adjs.filter { it.fork == fork }.forEach { a ->
                 out[a.key] = Spec(a.label, side, a.a.id, 0, a.max ?: 99, "clicks", 1)
             }
@@ -418,6 +418,7 @@ How to tune:
             val spec = specs[name] ?: continue
             if (!c.has("to")) continue
             val cur = setup.optJSONObject(spec.side)?.let { if (it.has(spec.key) && !it.isNull(spec.key)) it.optInt(spec.key) else null }
+                ?.takeIf { it >= 0 }   // -1: a dial that is not set
             val raw = c.optDouble("to")
             if (raw.isNaN()) continue
             var to = raw.toInt().coerceIn(spec.lo, spec.hi)
@@ -437,7 +438,7 @@ How to tune:
         fun v(o: JSONObject, k: String): String = if (o.has(k) && !o.isNull(k)) o.get(k).toString().take(24) else "None"
         val wheel = when (setup.optString("wheel")) { "mullet" -> "mullet (29 in front, 27.5 in rear)"; "27.5" -> "27.5 in"; else -> "29 in" }
         val ebike = if (setup.optBoolean("ebike")) " It is an e-bike." else ""
-        fun dials(fork: Boolean, o: JSONObject) = kit.adjs.filter { it.fork == fork }.joinToString(", ") { a -> "${a.a.short} ${v(o, a.a.id)}${a.max?.let { "/$it" } ?: ""}" }
+        fun dials(fork: Boolean, o: JSONObject) = kit.adjs.filter { it.fork == fork }.joinToString(", ") { a -> if (o.optInt(a.a.id, 0) < 0) "${a.a.short} not set" else "${a.a.short} ${v(o, a.a.id)}${a.max?.let { "/$it" } ?: ""}" }
         val lines = mutableListOf(
             "Rider weight with gear: ${v(setup, "weight_lbs")} lb. Riding style: ${v(setup, "style")}. Wheels: $wheel.$ebike",
             "Fork now: ${v(f, "psi")} psi, ${dials(true, f)}" +
