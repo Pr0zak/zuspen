@@ -21,7 +21,7 @@ jumps") names the dials to turn, the direction and the number of clicks. Each bi
 Zuspen runs on Android 11 or newer. It is not on Google Play, so the phone installs it from a file:
 
 1. On the phone, open the [latest release](https://github.com/Pr0zak/zuspen/releases/latest).
-2. Under **Assets**, tap the file ending in `.apk`. The `.aab` file is for Google Play and does not install on a phone.
+2. Under **Assets**, tap the file ending in `.apk`.
 3. Open the downloaded file. The first time, Android asks to allow installs from the browser: tap **Settings**, turn on
    **Allow from this source** and go back.
 4. Tap **Install**. If Google Play Protect offers to scan the app, tap **Scan app**.
