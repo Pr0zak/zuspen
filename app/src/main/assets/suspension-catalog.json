@@ -1,6 +1,6 @@
 {
  "version": 2,
- "note": "Forks and shocks Zuspen knows. Click counts are clicks out from fully closed (clockwise). Sources are in docs/PARTS.md. Per part: air_where (the valve), default (dials for a new setup), layout (tiles on the phone screen; optional), tips (extra advice for Diagnose; optional), sizes (fork travel or shock stroke in mm it comes in; the first is the default). Per adjuster: name (as it is called in advice), max (null when not published). Fork chart rows: psi is FOX's standard column, psi_ebike its E-Bike+ column where it prints one. Per shock: psi_rule weight (FOX's start: weight in lb as psi) and rebound_by_psi (FOX's starting rebound by air pressure, lo inclusive). A lever can be on a fork or a shock. Per adjuster, tool: the key that turns it, when it is a hex socket and not a knob. Per lever, angles: where the lever points for each position, in degrees clockwise from 12 o'clock, when it turns around a cap. Per part, manuals: the maker's own pages; drawing: the picture that shows where its dials sit (fork, float, float-x or float-x2; leave it out when none fits).",
+ "note": "Forks and shocks Zuspen knows. Click counts are clicks out from fully closed (clockwise). Sources are in docs/PARTS.md. Per part: air_where (the valve), default (dials for a new setup), tips (extra advice for Diagnose; optional), sizes (fork travel or shock stroke in mm it comes in; the first is the default). Per adjuster: name (as it is called in advice), max (null when not published). Fork chart rows: psi is FOX's standard column, psi_ebike its E-Bike+ column where it prints one. Per shock: psi_rule weight (FOX's start: weight in lb as psi) and rebound_by_psi (FOX's starting rebound by air pressure, lo inclusive). A lever can be on a fork or a shock. Per adjuster, tool: the key that turns it, when it is a hex socket and not a knob. Per lever, angles: where the lever points for each position, in degrees clockwise from 12 o'clock, when it turns around a cap. Per part, manuals: the maker's own pages; drawing: the picture that shows where its dials sit (fork, float, float-x or float-x2; leave it out when none fits).",
  "forks": [
   {
    "id": "fox36-factory-gripx2",
@@ -8,7 +8,6 @@
    "short": "FOX 36 GRIP X2",
    "drawing": "fork",
    "travel_mm": 160,
-   "air_label": "Left · air",
    "air_where": "Schrader valve under the orange cap, top of the left leg",
    "sag": {
     "target_pct": 17.5,
@@ -24,35 +23,6 @@
     "hsc": 5,
     "lsc": 10
    },
-   "layout": [
-    {
-     "note": "Top of the fork legs, looking down from the saddle",
-     "tiles": [
-      {
-       "type": "air",
-       "label": "Left · air"
-      },
-      {
-       "type": "pair",
-       "of": "hsc",
-       "label": "Right · compression"
-      }
-     ]
-    },
-    {
-     "note": "Bottom of the right leg, looking up from below",
-     "tiles": [
-      {
-       "type": "pair",
-       "of": "hsr",
-       "label": "Rebound"
-      },
-      {
-       "type": "legend"
-      }
-     ]
-    }
-   ],
    "adjusters": [
     {
      "id": "hsc",
@@ -241,7 +211,6 @@
    "short": "FOX 36 GRIP",
    "drawing": "fork",
    "travel_mm": 160,
-   "air_label": "Left · air",
    "air_where": "Schrader valve under the cap, top of the left leg",
    "sag": {
     "target_pct": 17.5,
@@ -266,33 +235,6 @@
      140
     ]
    },
-   "layout": [
-    {
-     "note": "Top of the fork legs, looking down from the saddle",
-     "tiles": [
-      {
-       "type": "air",
-       "label": "Left · air"
-      },
-      {
-       "type": "lever",
-       "label": "Right · compression"
-      }
-     ]
-    },
-    {
-     "note": "Bottom of the right leg, looking up from below",
-     "tiles": [
-      {
-       "type": "dials",
-       "of": [
-        "lsr"
-       ],
-       "label": "Right leg"
-      }
-     ]
-    }
-   ],
    "adjusters": [
     {
      "id": "lsr",
@@ -426,7 +368,6 @@
    "short": "FOX AWL HD",
    "drawing": "fork",
    "travel_mm": 160,
-   "air_label": "Left · air",
    "air_where": "Schrader valve under the cap, top of the left leg",
    "sag": {
     "target_pct": 17.5,
@@ -449,33 +390,6 @@
      215
     ]
    },
-   "layout": [
-    {
-     "note": "Top of the fork legs, looking down from the saddle",
-     "tiles": [
-      {
-       "type": "air",
-       "label": "Left · air"
-      },
-      {
-       "type": "lever",
-       "label": "Right · compression"
-      }
-     ]
-    },
-    {
-     "note": "Bottom of the right leg, looking up from below",
-     "tiles": [
-      {
-       "type": "dials",
-       "of": [
-        "lsr"
-       ],
-       "label": "Right leg"
-      }
-     ]
-    }
-   ],
    "adjusters": [
     {
      "id": "lsr",
@@ -595,7 +509,6 @@
    "short": "FOX 38 GRIP X2",
    "drawing": "fork",
    "travel_mm": 170,
-   "air_label": "Left · air",
    "air_where": "Schrader valve under the cap, top of the left leg",
    "sag": {
     "target_pct": 17.5,
@@ -607,35 +520,6 @@
     "what": "stanchion",
     "how": "Slide the O-ring down to the seal. Get on in riding position, standing with weight on the pedals, then step off gently without compressing it. Measure seal to O-ring."
    },
-   "layout": [
-    {
-     "note": "Top of the fork legs, looking down from the saddle",
-     "tiles": [
-      {
-       "type": "air",
-       "label": "Left · air"
-      },
-      {
-       "type": "pair",
-       "of": "hsc",
-       "label": "Right · compression"
-      }
-     ]
-    },
-    {
-     "note": "Bottom of the right leg, looking up from below",
-     "tiles": [
-      {
-       "type": "pair",
-       "of": "hsr",
-       "label": "Rebound"
-      },
-      {
-       "type": "legend"
-      }
-     ]
-    }
-   ],
    "adjusters": [
     {
      "id": "hsc",
@@ -820,7 +704,6 @@
    "short": "FOX 38 GRIP X2",
    "drawing": "fork",
    "travel_mm": 170,
-   "air_label": "Left · air",
    "air_where": "Schrader valve under the cap, top of the left leg",
    "sag": {
     "target_pct": 17.5,
@@ -832,35 +715,6 @@
     "what": "stanchion",
     "how": "Slide the O-ring down to the seal. Get on in riding position, standing with weight on the pedals, then step off gently without compressing it. Measure seal to O-ring."
    },
-   "layout": [
-    {
-     "note": "Top of the fork legs, looking down from the saddle",
-     "tiles": [
-      {
-       "type": "air",
-       "label": "Left · air"
-      },
-      {
-       "type": "pair",
-       "of": "hsc",
-       "label": "Right · compression"
-      }
-     ]
-    },
-    {
-     "note": "Bottom of the right leg, looking up from below",
-     "tiles": [
-      {
-       "type": "pair",
-       "of": "hsr",
-       "label": "Rebound"
-      },
-      {
-       "type": "legend"
-      }
-     ]
-    }
-   ],
    "adjusters": [
     {
      "id": "hsc",
@@ -1050,24 +904,6 @@
    "default": {
     "lsc": 5
    },
-   "layout": [
-    {
-     "tiles": [
-      {
-       "type": "air",
-       "label": "Air"
-      },
-      {
-       "type": "dials",
-       "of": [
-        "lsc",
-        "lsr"
-       ],
-       "label": "Dials"
-      }
-     ]
-    }
-   ],
    "tips": {
     "bottoming": "For the Float X, add a 0.2 or 0.4 in³ volume spacer to the EVOL air sleeve."
    },
@@ -1480,33 +1316,6 @@
      "FIRM"
     ]
    },
-   "layout": [
-    {
-     "tiles": [
-      {
-       "type": "air",
-       "label": "Air"
-      },
-      {
-       "type": "pair",
-       "of": "hsc",
-       "label": "Compression"
-      }
-     ]
-    },
-    {
-     "tiles": [
-      {
-       "type": "pair",
-       "of": "hsr",
-       "label": "Rebound"
-      },
-      {
-       "type": "legend"
-      }
-     ]
-    }
-   ],
    "adjusters": [
     {
      "id": "hsc",

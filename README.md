@@ -14,11 +14,13 @@ jumps") names the dials to turn, the direction and the number of clicks. Each bi
 
 ## What it does
 
-- **Bikes and profiles.** One row of buttons switches bikes; another switches the profiles saved for the bike in
-  use. Each bike has its own fork, shock, fork travel, shock stroke, wheels and e-bike setting. The screen shows
-  how far the dials are from the chosen profile.
-- **Dials.** Knobs with a published click count are drawn with their range, grouped by where they sit on the fork
-  (top or bottom of the leg). Hex sockets and turning levers are drawn as such, with the key size. Clicks are
+- **First start.** A new phone asks for the fork, the shock and the rider's weight with gear, then shows the
+  starting values.
+- **Bikes and profiles.** The bike's name at the top opens the list of bikes, to switch, add or edit one. A row of
+  buttons switches the profiles saved for the bike in use. Each bike has its own fork, shock, fork travel, shock
+  stroke, wheels and e-bike setting. The screen shows how far the dials are from the chosen profile.
+- **Dials.** The main screen has one row for the fork and one for the shock: air, compression and rebound. Knobs
+  with a published click count are drawn with their range. Hex sockets and turning levers are drawn as such, with the key size. Clicks are
   counted out from fully closed (turned fully clockwise). An open dial has a small drawing beside it that shows
   where the dial sits on the fork or shock.
 - **Manuals.** Each part links to the maker's own manual for its model years; links open in the browser.
@@ -37,7 +39,8 @@ jumps") names the dials to turn, the direction and the number of clicks. Each bi
 
 | | Dark | Light |
 |---|---|---|
-| Bike, profiles and fork dials | <img src="docs/images/dark-main.png" width="220" alt="Main screen, dark"> | <img src="docs/images/light-main.png" width="220" alt="Main screen, light"> |
+| Fork and shock dials | <img src="docs/images/dark-main.png" width="220" alt="Main screen, dark"> | <img src="docs/images/light-main.png" width="220" alt="Main screen, light"> |
+| Switching bikes | <img src="docs/images/dark-menu.png" width="220" alt="List of bikes, dark"> | <img src="docs/images/light-menu.png" width="220" alt="List of bikes, light"> |
 | Fork compression dial | <img src="docs/images/dark-dial.png" width="220" alt="Fork compression dial, dark"> | <img src="docs/images/light-dial.png" width="220" alt="Fork compression dial, light"> |
 | Fork, shock and travel | <img src="docs/images/dark-bike.png" width="220" alt="Bike sheet, dark"> | <img src="docs/images/light-bike.png" width="220" alt="Bike sheet, light"> |
 | Symptoms | <img src="docs/images/dark-diagnose.png" width="220" alt="Symptom list, dark"> | <img src="docs/images/light-diagnose.png" width="220" alt="Symptom list, light"> |

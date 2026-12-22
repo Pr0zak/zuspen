@@ -90,4 +90,19 @@ class CatalogTest {
         assertThrows(IllegalArgumentException::class.java) { Catalog.parse(text.replace("\"float-x2\"", "\"float-x3\"")) }
         assertThrows(IllegalArgumentException::class.java) { Catalog.parse(text.replace("\"float-x2\"", "\"fork\"")) }
     }
+
+    /** The main screen draws one compression and one rebound tile per part: a single dial, or an outer and inner pair. */
+    @Test
+    fun every_dial_has_a_place_on_the_main_screen() {
+        for (kit in cat.forks.map { cat.kit(it.id) } + cat.shocks.map { cat.kit(shockId = it.id) }) {
+            for ((group, dials) in kit.adjs.groupBy { it.fork to it.rebound }) {
+                val where = "${kit.part(group.first).id}, ${if (group.second) "rebound" else "compression"}"
+                if (dials.size == 1) continue
+                assertEquals(where, 2, dials.size)
+                assertEquals(where, 1, dials.count { it.a.outer })
+                assertEquals(where, dials[1], kit.partner(dials[0]))
+                assertEquals(where, dials[0], kit.partner(dials[1]))
+            }
+        }
+    }
 }
