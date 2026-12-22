@@ -213,7 +213,11 @@ private fun DrawScope.turnArrows(tm: TextMeasurer, c: Offset, r: Float, outWord:
     }
     arc(-20f, -60f)
     arc(20f, 60f)
-    val st = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.SemiBold, fontFamily = MonoFont, color = col)
+    val full = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.SemiBold, fontFamily = MonoFont, color = col)
+    // Smaller when the words would run past the side of a small dial (a narrow phone, large text).
+    val room = size.width / 2f + 4f * density - (polar(c, r + 12f * density / 1.5f, 42f).x - c.x)
+    val widest = maxOf(tm.measure("↺ $outWord", full).size.width, tm.measure("$inWord ↻", full).size.width)
+    val st = if (widest > room && room > 0f) full.copy(fontSize = full.fontSize * (room / widest)) else full
     centeredText(tm, "↺ $outWord", polar(c, r + 12f * density / 1.5f, -42f), st, align = -1)
     centeredText(tm, "$inWord ↻", polar(c, r + 12f * density / 1.5f, 42f), st, align = 1)
 }

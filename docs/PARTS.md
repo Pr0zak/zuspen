@@ -54,6 +54,11 @@ the top cap, clockwise for firmer; the Float X rebound knob is on the shock body
 shows the Float X in color (blue compression, red rebound). The fork and Float X2 drawings are gray, so the
 colors in the app for those are not confirmed by FOX's manuals.
 
+Drawings that show where a dial sits (`drawing` in the catalog, `DialLocator.kt`): the Float X, Float X2 and Float are
+simplified from the pictures in FOX's manuals (dials, levers and valve in the same places). The fork is a general
+shape drawn without a matching FOX picture. The Float Rhythm uses the Float drawing without the lever; it has no
+manual to check that against. The Float X2's optional firm lever is on the far side, so it is not drawn.
+
 Not settled: FOX's current [Float X page](https://ridefox.com/products/my27-fox-floatx-neo) lists 11 LSC and 16 LSR
 clicks; the catalog has 10 and 14 for the Float X Factory.
 

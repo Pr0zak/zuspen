@@ -78,4 +78,16 @@ class CatalogTest {
         fun lever(v: String) = parseSetup(org.json.JSONObject("""{"fork":{"psi":90,"lever":"$v"}}"""), k).forkLever
         assertEquals(listOf("SOFT", "FIRM"), listOf(lever("OPEN"), lever("FIRM")))
     }
+
+    @Test
+    fun every_part_has_the_drawing_of_its_kind() {
+        assertTrue(cat.forks.all { it.drawing == Drawing.Fork })
+        assertEquals(
+            mapOf("fox-floatx-factory" to Drawing.FloatX, "fox-floatx-performance" to Drawing.FloatX, "fox-float-performance" to Drawing.Float,
+                "fox-float-rhythm" to Drawing.Float, "fox-floatx2-2026" to Drawing.FloatX2),
+            cat.shocks.associate { it.id to it.drawing },
+        )
+        assertThrows(IllegalArgumentException::class.java) { Catalog.parse(text.replace("\"float-x2\"", "\"float-x3\"")) }
+        assertThrows(IllegalArgumentException::class.java) { Catalog.parse(text.replace("\"float-x2\"", "\"fork\"")) }
+    }
 }

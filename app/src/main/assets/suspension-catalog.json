@@ -1,11 +1,12 @@
 {
  "version": 2,
- "note": "Forks and shocks Zuspen knows. Click counts are clicks out from fully closed (clockwise). Sources are in docs/PARTS.md. Per part: air_where (the valve), default (dials for a new setup), layout (tiles on the phone screen; optional), tips (extra advice for Diagnose; optional), sizes (fork travel or shock stroke in mm it comes in; the first is the default). Per adjuster: name (as it is called in advice), max (null when not published). Fork chart rows: psi is FOX's standard column, psi_ebike its E-Bike+ column where it prints one. Per shock: psi_rule weight (FOX's start: weight in lb as psi) and rebound_by_psi (FOX's starting rebound by air pressure, lo inclusive). A lever can be on a fork or a shock. Per adjuster, tool: the key that turns it, when it is a hex socket and not a knob. Per lever, angles: where the lever points for each position, in degrees clockwise from 12 o'clock, when it turns around a cap. Per part, manuals: the maker's own pages.",
+ "note": "Forks and shocks Zuspen knows. Click counts are clicks out from fully closed (clockwise). Sources are in docs/PARTS.md. Per part: air_where (the valve), default (dials for a new setup), layout (tiles on the phone screen; optional), tips (extra advice for Diagnose; optional), sizes (fork travel or shock stroke in mm it comes in; the first is the default). Per adjuster: name (as it is called in advice), max (null when not published). Fork chart rows: psi is FOX's standard column, psi_ebike its E-Bike+ column where it prints one. Per shock: psi_rule weight (FOX's start: weight in lb as psi) and rebound_by_psi (FOX's starting rebound by air pressure, lo inclusive). A lever can be on a fork or a shock. Per adjuster, tool: the key that turns it, when it is a hex socket and not a knob. Per lever, angles: where the lever points for each position, in degrees clockwise from 12 o'clock, when it turns around a cap. Per part, manuals: the maker's own pages; drawing: the picture that shows where its dials sit (fork, float, float-x or float-x2; leave it out when none fits).",
  "forks": [
   {
    "id": "fox36-factory-gripx2",
    "name": "FOX 36 Factory GRIP X2",
    "short": "FOX 36 GRIP X2",
+   "drawing": "fork",
    "travel_mm": 160,
    "air_label": "Left · air",
    "air_where": "Schrader valve under the orange cap, top of the left leg",
@@ -238,6 +239,7 @@
    "id": "fox36-performance-grip",
    "name": "FOX 36 Performance GRIP",
    "short": "FOX 36 GRIP",
+   "drawing": "fork",
    "travel_mm": 160,
    "air_label": "Left · air",
    "air_where": "Schrader valve under the cap, top of the left leg",
@@ -422,6 +424,7 @@
    "id": "fox-awlhd-rail",
    "name": "FOX AWL HD Sport RAIL 2.0",
    "short": "FOX AWL HD",
+   "drawing": "fork",
    "travel_mm": 160,
    "air_label": "Left · air",
    "air_where": "Schrader valve under the cap, top of the left leg",
@@ -590,6 +593,7 @@
    "id": "fox38-factory-gripx2-2026",
    "name": "FOX 38 Factory GRIP X2 (2024–2026)",
    "short": "FOX 38 GRIP X2",
+   "drawing": "fork",
    "travel_mm": 170,
    "air_label": "Left · air",
    "air_where": "Schrader valve under the cap, top of the left leg",
@@ -814,6 +818,7 @@
    "id": "fox38-factory-gripx2-2027",
    "name": "FOX 38 Factory GRIP X2 (2027)",
    "short": "FOX 38 GRIP X2",
+   "drawing": "fork",
    "travel_mm": 170,
    "air_label": "Left · air",
    "air_where": "Schrader valve under the cap, top of the left leg",
@@ -1023,6 +1028,7 @@
    "id": "fox-floatx-factory",
    "name": "FOX Float X Factory EVOL",
    "short": "Float X",
+   "drawing": "float-x",
    "air_where": "Schrader valve on the EVOL air can",
    "sag": {
     "target_pct": 28.5,
@@ -1176,6 +1182,7 @@
    "id": "fox-floatx-performance",
    "name": "FOX Float X Performance",
    "short": "Float X Performance",
+   "drawing": "float-x",
    "air_where": "Schrader valve on the air can",
    "sag": {
     "target_pct": 28.5,
@@ -1292,6 +1299,7 @@
    "id": "fox-float-performance",
    "name": "FOX Float Performance",
    "short": "Float Performance",
+   "drawing": "float",
    "air_where": "Schrader valve on the EVOL air can",
    "sag": {
     "target_pct": 28.5,
@@ -1408,6 +1416,7 @@
    "id": "fox-float-rhythm",
    "name": "FOX Float Rhythm",
    "short": "Float Rhythm",
+   "drawing": "float",
    "air_where": "Schrader valve on the air can",
    "sag": {
     "target_pct": 28.5,
@@ -1451,6 +1460,7 @@
    "id": "fox-floatx2-2026",
    "name": "FOX Float X2 Factory (2026 on)",
    "short": "Float X2",
+   "drawing": "float-x2",
    "air_where": "Schrader valve on the air can",
    "sag": {
     "target_pct": 30,

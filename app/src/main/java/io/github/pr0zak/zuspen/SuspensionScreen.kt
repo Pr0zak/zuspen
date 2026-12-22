@@ -12,6 +12,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -1240,22 +1241,31 @@ private fun DialSheet(kit: Kit, adj: Adj, setup: Setup, active: Profile?, onSwit
         Segmented(listOf(outer.key to "${outer.a.short} · ${outer.a.tool ?: outer.a.part}", inner.key to "${inner.a.short} · ${inner.a.tool ?: inner.a.part}"), adj.key) { k -> kit.adj(k)?.let(onSwitch) }
     }
     val max = adj.max
-    if (max != null) {
-        // The bottom of the dial square is empty (the gap in the sweep), so let it overhang the text below.
-        Box(Modifier.fillMaxWidth().height(266.dp).padding(top = 4.dp), contentAlignment = Alignment.TopCenter) {
-            if (outer != null && inner != null && outer.max != null && inner.max != null) {
-                ConcentricDial(
-                    setup.get(outer), outer.max!!, setup.get(inner), inner.max!!, outer.hue, Modifier.wrapContentHeight(Alignment.Top, unbounded = true).size(300.dp),
-                    outerProfile = active?.setup?.get(outer), innerProfile = active?.setup?.get(inner), innerHue = inner.hue,
-                    outerHex = outer.a.tool != null, innerHex = inner.a.tool != null,
-                    focus = if (adj == outer) DialFocus.Outer else DialFocus.Inner, arrows = adj.a.outWord to adj.a.inWord,
-                    labelColor = Avx.c.ink2,
-                ) { onChange(adj, it) }
-            } else {
-                AdjusterDial(v, max, adj.hue, Modifier.wrapContentHeight(Alignment.Top, unbounded = true).size(300.dp), profile = pv, every = 2, arrows = adj.a.outWord to adj.a.inWord, labelColor = Avx.c.ink2) { onChange(adj, it) }
+    val onPart = kit.part(adj.fork)
+    Spacer(Modifier.height(10.dp))
+    // Where the dial sits on the part, beside the dial itself.
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
+        DialLocator(onPart, adj, Modifier.fillMaxWidth(0.275f).widthIn(max = 110.dp))
+        if (max != null) BoxWithConstraints(Modifier.weight(1f), contentAlignment = Alignment.TopCenter) {
+            val dial = minOf(maxWidth, 300.dp)
+            // The bottom of the dial square is empty (the gap in the sweep), so let it overhang the text below.
+            val square = Modifier.wrapContentHeight(Alignment.Top, unbounded = true).size(dial)
+            Box(Modifier.height(dial * 0.87f), contentAlignment = Alignment.TopCenter) {
+                if (outer != null && inner != null && outer.max != null && inner.max != null) {
+                    ConcentricDial(
+                        setup.get(outer), outer.max!!, setup.get(inner), inner.max!!, outer.hue, square,
+                        outerProfile = active?.setup?.get(outer), innerProfile = active?.setup?.get(inner), innerHue = inner.hue,
+                        outerHex = outer.a.tool != null, innerHex = inner.a.tool != null,
+                        focus = if (adj == outer) DialFocus.Outer else DialFocus.Inner, arrows = adj.a.outWord to adj.a.inWord,
+                        labelColor = Avx.c.ink2,
+                    ) { onChange(adj, it) }
+                } else {
+                    AdjusterDial(v, max, adj.hue, square, profile = pv, every = 2, arrows = adj.a.outWord to adj.a.inWord, labelColor = Avx.c.ink2) { onChange(adj, it) }
+                }
             }
         }
-    } else Spacer(Modifier.height(16.dp))
+    }
+    Spacer(Modifier.height(10.dp))
     Text(adj.a.what, fontSize = 12.5.sp, color = Avx.c.ink2, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
     Spacer(Modifier.height(10.dp))
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {

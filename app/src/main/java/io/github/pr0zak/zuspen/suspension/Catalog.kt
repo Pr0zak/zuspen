@@ -67,6 +67,9 @@ data class Sag(
 /** [angles]: where a lever that turns around a cap points for each position, degrees clockwise from 12 o'clock; empty for a switch. */
 data class Lever(val label: String, val positions: List<String>, val angles: List<Float> = emptyList())
 
+/** Which of the app's drawings shows where a part's dials sit; [id] is its name in the catalog. */
+enum class Drawing(val id: String) { Fork("fork"), Float("float"), FloatX("float-x"), FloatX2("float-x2") }
+
 /** A page of the maker's own documentation. */
 data class Manual(val label: String, val url: String)
 
@@ -134,6 +137,8 @@ data class Part(
     /** A short note shown with the part, e.g. how its starting values were chosen. */
     val note: String? = null,
     val manuals: List<Manual> = emptyList(),
+    /** Null when no drawing fits the part. */
+    val drawing: Drawing? = null,
 ) {
     /** This part at [mm] of fork travel or shock stroke; null keeps the catalog's. */
     fun sized(mm: Double?): Part {
@@ -236,6 +241,10 @@ data class Part(
                 manuals = o.optJSONArray("manuals")?.let { a ->
                     (0 until a.length()).map { i -> a.getJSONObject(i).let { Manual(it.getString("label"), it.getString("url")) } }
                 } ?: emptyList(),
+                drawing = o.optString("drawing").ifBlank { null }?.let { d ->
+                    requireNotNull(Drawing.entries.firstOrNull { it.id == d }) { "${o.optString("id")}: unknown drawing $d" }
+                        .also { require((it == Drawing.Fork) == fork) { "${o.optString("id")}: drawing $d is for the other end" } }
+                },
             )
         }
     }
