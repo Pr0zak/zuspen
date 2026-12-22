@@ -85,7 +85,9 @@ class CatalogTest {
 
     @Test
     fun every_part_has_the_drawing_of_its_kind() {
-        assertTrue(cat.forks.all { it.drawing == Drawing.Fork })
+        // The FOX 40 has two crowns, and there is no drawing of that yet.
+        assertEquals(listOf("fox40-factory-gripx2", "fox40-grip"), cat.forks.filter { it.drawing != Drawing.Fork }.map { it.id })
+        assertTrue(cat.forks.all { it.drawing == Drawing.Fork || it.drawing == null })
         assertEquals(
             mapOf("fox-floatx-factory" to Drawing.FloatX, "fox-floatx-performance" to Drawing.FloatX, "fox-float-performance" to Drawing.Float,
                 "fox-float-rhythm" to Drawing.Float, "fox-floatx2-2026" to Drawing.FloatX2),
@@ -93,6 +95,19 @@ class CatalogTest {
         )
         assertThrows(IllegalArgumentException::class.java) { Catalog.parse(text.replace("\"float-x2\"", "\"float-x3\"")) }
         assertThrows(IllegalArgumentException::class.java) { Catalog.parse(text.replace("\"float-x2\"", "\"fork\"")) }
+    }
+
+    @Test
+    fun dials_have_the_colors_of_the_real_parts() {
+        fun hues(p: Part) = p.adjusters.associate { it.id to it.hue }
+        assertEquals(mapOf("hsc" to "blue", "lsc" to "black", "hsr" to "red", "lsr" to "red"), hues(cat.defaultFork))
+        assertEquals("blue", cat.defaultFork.airHue)
+        assertEquals("black", cat.fork("fox36-performance-grip")!!.airHue)
+        for (f in cat.forks.filter { it.id.startsWith("rs-") }) assertEquals(f.id, setOf("black"), hues(f).values.toSet() + f.airHue)
+        assertEquals(mapOf("hsc" to "silver", "lsc" to "black", "lsr" to "black"), hues(cat.shock("rs-superdeluxe-rc2t-2026")!!))
+        assertEquals(mapOf("hsc" to "blue", "lsc" to "gray", "lsr" to "black-red"), hues(cat.shock("rs-superdeluxe-rc2t-2027")!!))
+        val known = setOf("blue", "red", "black", "black-red", "silver", "gray")
+        for (p in cat.forks + cat.shocks) assertTrue(p.id, known.containsAll(hues(p).values + p.airHue))
     }
 
     /** The main screen draws one compression and one rebound tile per part: a single dial, an outer and inner pair, or two dials of their own. */

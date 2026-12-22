@@ -137,8 +137,11 @@ private const val NO_PROFILE = "custom"
 
 private data class Profile(val name: String, val setup: Setup)
 
-private fun hueOf(name: String): DialHue = when (name) { "blue" -> DialHue.Blue; "red" -> DialHue.Red; else -> DialHue.Black }
-private val Adj.hue: DialHue get() = hueOf(a.hue)
+internal fun hueOf(name: String, rebound: Boolean = false): DialHue = when (name) {
+    "blue" -> DialHue.Blue; "red" -> DialHue.Red; "black-red" -> DialHue.BlackRed; "silver" -> DialHue.Silver; "gray" -> DialHue.Gray
+    else -> if (rebound) DialHue.BlackRebound else DialHue.Black
+}
+internal val Adj.hue: DialHue get() = hueOf(a.hue, rebound)
 
 
 /** "5/10/4/6" for one part's dials, in catalog order. */
@@ -833,7 +836,7 @@ private fun PartPanel(
             val dial = if (stacked) DIAL else minOf(DIAL, (maxWidth - 14.dp) / 3 - 6.dp)
             Column {
                 TileRow(stacked) { tile ->
-                    DialTile(tile, side, "Air", stacked, onClick = onAir, dial = { AirCap(Modifier.size(dial)) }) {
+                    DialTile(tile, side, "Air", stacked, onClick = onAir, dial = { AirCap(hueOf(part.airHue), Modifier.size(dial)) }) {
                         Num("${setup.psi(fork)}", 24, unit = "psi", color = if (ap != null && setup.psi(fork) != ap.psi(fork)) c.warn else c.ink)
                     }
                     for (rebound in listOf(false, true)) {

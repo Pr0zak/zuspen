@@ -81,6 +81,7 @@ data class Adjuster(
     val name: String,
     val part: String,
     val max: Int?,
+    /** The colour of the real dial: blue, red, black, black-red (black with a red rim), silver (with a blue rim) or gray. */
     val hue: String,
     val outWord: String,
     val inWord: String,
@@ -145,6 +146,8 @@ data class Part(
     val sag: Sag,
     /** Where the air valve is. */
     val airWhere: String,
+    /** The colour of the cap over it, as [Adjuster.hue]. */
+    val airHue: String,
     val lever: Lever?,
     val adjusters: List<Adjuster>,
     val chart: List<ChartRow>,
@@ -249,6 +252,7 @@ data class Part(
                 sag = Sag(s.getDouble("target_pct"), s.getDouble("stroke_mm"), s.getInt("psi_step"), s.getInt("psi_lo"), s.getInt("psi_hi"),
                     s.getDouble("mm_step"), s.getString("what"), s.getString("how")),
                 airWhere = o.optString("air_where").ifBlank { "Air valve" },
+                airHue = o.optString("air_hue", "black"),
                 lever = o.optJSONObject("lever")?.let { l ->
                     val positions = l.getJSONArray("positions").let { a -> (0 until a.length()).map { a.getString(it) } }
                     val angles = l.optJSONArray("angles")?.let { a -> (0 until a.length()).map { a.getDouble(it).toFloat() } } ?: emptyList()

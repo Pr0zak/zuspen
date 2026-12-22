@@ -238,4 +238,24 @@ class SetupTest {
         assertTrue(!parseSetup(JSONObject("""{"fork":{"psi":99}}"""), kit).ebike)
         assertTrue(!parseSetup(JSONObject("""{"bike":"pl-carbon-pro","ebike":false}"""), kit).ebike)
     }
+
+    @Test
+    fun fox_34_and_40_start_from_their_own_charts() {
+        fun at(id: String, lb: Int) = cat.kit(id).let { k -> k to baseline(k, lb, "balanced", "29", null) }
+        assertEquals(92, at("fox34-performance-grip", 180).second.forkPsi)
+        assertEquals(86, at("fox34-rhythm-grip", 180).second.forkPsi)
+        // GRIP X on the 34SL: 10 clicks out in the 2026 manual, 5 in the 2027 one.
+        for ((id, start) in listOf("fox34sl-gripx-2026" to 10, "fox34sl-gripx-2027" to 5)) {
+            val (k, s) = at(id, 180)
+            assertEquals(listOf(92, start, start, 7), listOf(s.forkPsi, s.v(k, "fork_hsc"), s.v(k, "fork_lsc"), s.v(k, "fork_lsr")))
+        }
+        // The 40's chart gives 76-87 psi for 180-210 lb.
+        val (k, s) = at("fox40-factory-gripx2", 180)
+        assertEquals(listOf(78, 5, 10, 6, 6), listOf(s.forkPsi, s.v(k, "fork_hsc"), s.v(k, "fork_lsc"), s.v(k, "fork_hsr"), s.v(k, "fork_lsr")))
+        assertEquals(8, at("fox40-factory-gripx2", 125).let { (k2, s2) -> s2.v(k2, "fork_hsr") })   // printed as 10; the dial has 8
+        val (g, gs) = at("fox40-grip", 180)
+        assertEquals(listOf(78, 4, 7), listOf(gs.forkPsi, gs.v(g, "fork_lsc"), gs.v(g, "fork_lsr")))
+        assertEquals("Turn the fork's compression knob 2 clicks clockwise (firmer). It props the front up under braking, and hits feel firmer too.",
+            SYMPTOMS.first { it.id == "brake_dive" }.remedy(g))
+    }
 }

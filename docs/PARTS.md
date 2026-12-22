@@ -23,6 +23,18 @@ Manuals: [36 2026](https://tech.ridefox.com/bike/owners-manuals/3089/fork--2026-
 [38 2027](https://tech.ridefox.com/bike/owners-manuals/3166/fork--2027-38mm),
 [AWL 2026](https://tech.ridefox.com/bike/owners-manuals/3101/fork--2026-awl-or-awl-sport-and-awl-hd-or-awl-hd-sport).
 
+- **34 FLOAT and 34SL (2026 and 2027 manuals, same chart):** 64–120 psi for 120–250 lb. Max 120 psi.
+- **34 Rhythm (same manuals):** 58–114 psi. Max 120 psi.
+- **40 (2026 and 2027 manuals, same chart):** FOX prints a range per 30–40 lb (52–64, 64–76, 76–87, 87–101 psi). The app
+  draws straight lines through the ends of those ranges and reads them every 10 lb: 54–99 psi. Max 120 psi.
+
+None of these has an E-Bike+ column. Manuals: [34 2026](https://tech.ridefox.com/bike/owners-manuals/3104/fork--2026-32mm-34mm),
+[34 2027](https://tech.ridefox.com/bike/owners-manuals/3162/fork--2027-32mm-34mm),
+[34SL 2026](https://tech.ridefox.com/bike/owners-manuals/3087/fork--2026-34sl),
+[34SL 2027](https://tech.ridefox.com/bike/owners-manuals/3163/fork--2027-34sl),
+[40 2026](https://tech.ridefox.com/bike/owners-manuals/3102/fork--2026-40mm),
+[40 2027](https://tech.ridefox.com/bike/owners-manuals/3167/fork--2027-40mm).
+
 ## Fork pressure and rebound: RockShox
 
 RockShox prints pressure by rider weight and fork travel, and its TrailHead site has the formula behind the chart. The
@@ -70,6 +82,11 @@ Tokens. No maximum was found for the Super Deluxe; the app stops at 350 psi, the
 |---|---|
 | 36 / 38 GRIP X2 (Factory) | High-speed compression 8 clicks; low-speed compression 18 (16 on earlier 36s); high-speed rebound 8; low-speed rebound 16. Start: HSC 5, LSC 10 out |
 | 36 GRIP (Performance) | 3-position lever (Open, Medium, Firm) with fine steps between; rebound |
+| 34 FLOAT GRIP, 34 Rhythm GRIP | As the 36 GRIP |
+| 34SL GRIP SL | 3-position lever; rebound 17 clicks |
+| 34SL GRIP X | HSC 15, LSC 16, rebound 17 clicks. Start: HSC and LSC 10 out each (2026 manual), 5 out each (2027 manual) |
+| 40 GRIP X2 | HSC 8, LSC 16, HSR 8, LSR 16. Start: HSC 5, LSC 10 out |
+| 40 GRIP | Compression knob, start 4 out; rebound. FOX gives no click count for either |
 | AWL HD Sport, RAIL 2.0 | Compression lever that turns from Soft to Firm (the manual's text calls Soft "Open"); rebound |
 | FLOAT X Factory | 2-position lever (Open, Firm); low-speed compression; rebound |
 | FLOAT X Performance | 2-position lever; rebound 16 clicks |
@@ -80,24 +97,45 @@ Tokens. No maximum was found for the Super Deluxe; the app stops at 350 psi, the
 | Super Deluxe Ultimate RC2T | HSC and LSC 5 positions each (4 clicks); rebound 15 (14 clicks; RockShox lists 14–15 before 2027); Threshold lever |
 | Vivid Ultimate RC2T | HSC and LSC 5 positions each (4 clicks); rebound 20 (19 clicks); Threshold lever |
 
+The GRIP X and GRIP SL click counts are from [Enduro's 2025 damper test](https://enduro-mtb.com/en/fox-fork-gripx2-gripx-gripsl-2025-review/),
+not from FOX, and were measured on 2025 forks. Sources give 16 or 18 LSC clicks for the GRIP X2; the 40 uses 16, from
+Vital MTB's article on the 2027 fork. The 40's chart prints up to 10 clicks of high-speed rebound for the lightest riders, but
+the dial has 8, so the app stops at 8.
+
 RockShox counts positions; the app counts clicks from closed, so its highest number is one lower. TrailHead counts the
 same way. The fork's count of 18 is from a search summary of RockShox's support FAQ, which refuses automated reads; it
 agrees with TrailHead's limit of 17. On a dial with 4 clicks, Symptoms and the riding styles move one click at a time.
 
 On the RC2T shocks HSC is a 3 mm hex socket and LSC a knob of its own, so the app draws two dials. Rebound is a ring below the
-eyelet on the 2023–2026 Super Deluxe and a knob on the 2027 one. RockShox's manual highlights parts in its own colors,
-so the knob colors in the app are not confirmed. The bottom-out adjusters (2027 ZEB and Lyrik Ultimate, Vivid) are not
+eyelet on the 2023–2026 Super Deluxe and a knob on the 2027 one. The bottom-out adjusters (2027 ZEB and Lyrik Ultimate, Vivid) are not
 in the app. These shocks have no location drawing yet.
 
 Shapes, from the drawings in the 2026 manuals (checked 2026-12-21): the Float X2 compression adjusters are hex
 sockets (HSC 6 mm, LSC 3 mm) and so is its LSR (3 mm), while its HSR is a knob; the GRIP and RAIL levers turn around
-the top cap, clockwise for firmer; the Float X rebound knob is on the shock body beside the reservoir. The manual
-shows the Float X in color (blue compression, red rebound). The fork and Float X2 drawings are gray, so the
-colors in the app for those are not confirmed by FOX's manuals.
+the top cap, clockwise for firmer; the Float X rebound knob is on the shock body beside the reservoir. 
+### Dial colors
+
+Each dial has the color of the real one (`hue` per adjuster, `air_hue` for the air cap), checked 2026-12-22. On black dials
+the scale stays blue for compression and red for rebound, so the two can be told apart.
+
+| Part | Compression | Rebound | Air cap | Seen in |
+|---|---|---|---|---|
+| FOX GRIP X2, GRIP X (Factory) | HSC blue, LSC black | red | blue | Press photos of the 36 and 38; rebound also in FOX's 40 manual |
+| FOX GRIP, GRIP SL, AWL HD RAIL 2.0 | black lever (40 GRIP: black knob) | red | black | Photo of a GRIP SL fork; the others follow it |
+| FOX Float X | blue | red | black | FOX's manual (dials only) |
+| FOX Float | none | red | black | Not confirmed |
+| FOX Float X2 | HSC blue, LSC black | red | black | Not confirmed |
+| RockShox ZEB, Lyrik, Pike | black | black | black | sram.com product photos |
+| Super Deluxe 2023–2026 | HSC silver with a blue ring, LSC black | black | black | sram.com product photos |
+| Super Deluxe 2027 | HSC blue, LSC gray | black with a red edge | black | sram.com product photos |
+| Vivid | HSC blue (silver with a blue ring before 2027), LSC black | black with a red edge | black | sram.com product photos |
+
+Some FOX forks differ: gold 2025 forks in Enduro's photos have a black HSC ring, and a loose GRIP SL damper has a blue
+lever. The purple and gray in RockShox's manual are highlights, not the colors of the parts.
 
 Drawings that show where a dial sits (`drawing` in the catalog, `DialLocator.kt`): the Float X, Float X2 and Float are
 simplified from the pictures in FOX's manuals (dials, levers and valve in the same places). The fork is a general
-shape drawn without a matching FOX picture. The Float Rhythm uses the Float drawing without the lever; it has no
+shape drawn without a matching FOX picture; the FOX 40 has two crowns and no drawing. The Float Rhythm uses the Float drawing without the lever; it has no
 manual to check that against. The Float X2's optional firm lever is on the far side, so it is not drawn.
 
 Not settled: FOX's current [Float X page](https://ridefox.com/products/my27-fox-floatx-neo) lists 11 LSC and 16 LSR
@@ -116,5 +154,4 @@ The catalog's `sizes` list the common ones; the first is the default.
 
 ## Still to add (Zote task 5cstspri)
 
-RockShox Select+ and Select shocks (RCT, RT), Select and Base forks (Charger RC, Delta RC), FOX 34 and 40, Marzocchi,
-and others.
+RockShox Select+ and Select shocks (RCT, RT), Select and Base forks (Charger RC, Delta RC), Marzocchi, and others.

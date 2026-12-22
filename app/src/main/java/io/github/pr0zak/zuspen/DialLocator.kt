@@ -48,7 +48,7 @@ private const val DRAW_H = 556f
 private val DialBlue = Color(0xFF2F6FE0)
 private val DialRed = Color(0xFFD6352F)
 private val DialRedEdge = Color(0xFF7E1512)
-private val ValveOrange = Color(0xFFEB6834)
+private val ValveMetal = Color(0xFFB9C0C9)
 private val Rubber = Color(0xFF14161B)
 
 /** The metal and body greys, one set per theme, and the colour of the ring round the lit dial. */
@@ -81,10 +81,11 @@ fun DialLocator(part: Part, adj: Adj, modifier: Modifier = Modifier) {
             val k = size.width / DRAW_W
             withTransform({ scale(k, k, Offset.Zero) }) {
                 val pen = Pen(this, ink, reboundLit = adj.rebound)
+                fun hue(rebound: Boolean) = part.adjusters.map { Adj(part.fork, it) }.firstOrNull { it.rebound == rebound }?.hue
                 val lever = part.lever != null
                 val compression = part.adjusters.any { it.id == "lsc" || it.id == "hsc" }
                 when (drawing) {
-                    Drawing.Fork -> pen.fork(compression)
+                    Drawing.Fork -> pen.fork(compression, hue(false) ?: DialHue.Black, hue(true) ?: DialHue.Red, hueOf(part.airHue))
                     Drawing.FloatX -> pen.floatX(compression, lever)
                     Drawing.FloatX2 -> pen.floatX2()
                     Drawing.Float -> pen.float(lever)
@@ -156,7 +157,9 @@ private class Pen(val s: DrawScope, val ink: PartInk, val reboundLit: Boolean) {
         }
     }
 
-    fun fork(dials: Boolean) {
+    /** [outer]: the HSC ring; the LSC knob in it is black on every fork so far. [cap]: over the air valve. */
+    fun fork(dials: Boolean, outer: DialHue, rebound: DialHue, cap: DialHue) {
+        val capEdge = cap.edge ?: ink.capEdge
         val l = 70f; val r = 230f
         body {
             shape("M78 338 C84 262 216 262 222 338 L222 366 C196 296 104 296 78 366 Z", ink.body2) // arch
@@ -175,16 +178,16 @@ private class Pen(val s: DrawScope, val ink: PartInk, val reboundLit: Boolean) {
             shape("M48 408 L35 413 L35 427 L48 430 M49 448 L35 453 L35 467 L49 469", ink.body) // brake mounts
         }
         other {
-            rect(l - 17, 60f, 34f, 15f, 4f, ink.cap, ink.capEdge); rect(l - 8, 50f, 16f, 11f, 3f, ValveOrange)
+            rect(l - 17, 60f, 34f, 15f, 4f, cap.fill, capEdge); rect(l - 8, 53f, 16f, 8f, 3f, cap.fill, capEdge)
             if (!dials) { rect(r - 19, 60f, 38f, 15f, 4f, ink.cap, ink.capEdge); rect(r - 9, 50f, 40f, 10f, 5f, ink.cap, ink.capEdge) } // lever
         }
         if (dials) compression {
-            rect(r - 19, 58f, 38f, 17f, 4f, DialBlue); ridges(r - 19, 58f, 38f, 17f, 8)
+            rect(r - 19, 58f, 38f, 17f, 4f, outer.fill, outer.edge); ridges(r - 19, 58f, 38f, 17f, 8)
             rect(r - 12, 44f, 24f, 15f, 4f, ink.cap, ink.capEdge); ridges(r - 12, 44f, 24f, 15f, 5)
         }
         rebound {
-            rect(r - 14, 512f, 28f, 14f, 3f, DialRed); ridges(r - 14, 512f, 28f, 14f, 6)
-            rect(r - 9, 526f, 18f, 12f, 3f, DialRed, DialRedEdge); ridges(r - 9, 526f, 18f, 12f, 4)
+            rect(r - 14, 512f, 28f, 14f, 3f, rebound.fill, rebound.edge); ridges(r - 14, 512f, 28f, 14f, 6)
+            rect(r - 9, 526f, 18f, 12f, 3f, rebound.fill, rebound.edge ?: DialRedEdge); ridges(r - 9, 526f, 18f, 12f, 4)
         }
         if (reboundLit) halo(r, 525f, 27f, 23f) else halo(r, 59f, 32f, 26f)
     }
@@ -207,7 +210,7 @@ private class Pen(val s: DrawScope, val ink: PartInk, val reboundLit: Boolean) {
         }
         other {
             if (lever) stroke("M249 134 L261 132 Q271 150 289 172", DialBlue, 11f)
-            circle(kx, 180f, 11f, ink.cap, ink.capEdge); circle(kx, 180f, 4f, ValveOrange)
+            circle(kx, 180f, 11f, ink.cap, ink.capEdge); circle(kx, 180f, 4f, ValveMetal)
             if (!dial) rect(rx - 27, 100f, 54f, 17f, 5f, ink.cap, ink.capEdge)
         }
         if (dial) compression { rect(rx - 31, 90f, 62f, 27f, 6f, DialBlue); ridges(rx - 31, 90f, 62f, 27f, 11) }

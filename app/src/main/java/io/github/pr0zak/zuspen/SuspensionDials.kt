@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
@@ -50,9 +51,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalView
 
 /*
- * Life-like FOX adjuster dials.
+ * Life-like adjuster dials.
  *
- * Every FOX click adjuster is counted OUT (counter-clockwise) from fully
+ * Every click adjuster is counted OUT (counter-clockwise) from fully
  * closed (the clockwise stop). The dial is drawn the way the rider sees the
  * knob, so the knob turns counter-clockwise as the click count grows: 0
  * clicks sits at the clockwise end of a 270 degree sweep and the maximum at
@@ -65,12 +66,24 @@ import androidx.compose.ui.platform.LocalView
  * and idle ticks take the app theme colours; the hardware colours do not change.
  */
 
-/** Anodised knob colours (flat fill) and the scale accent; the same in both themes. */
-enum class DialHue(val fill: Color, val accent: Color) {
+/**
+ * Knob colours, after the real parts (docs/PARTS.md, "Dial colors"): the flat fill, the scale accent, the rim when it
+ * has one, and the pointer. The accent keeps to blue for compression and red for rebound on every knob, so the two
+ * are told apart on the makers' all-black dials too. The same in both themes.
+ */
+enum class DialHue(val fill: Color, val accent: Color, val edge: Color? = null, val mark: Color = Color.White) {
     Blue(Color(0xFF2F6FE0), Color(0xFF5B9BFF)),
     Red(Color(0xFFD6352F), Color(0xFFFF6B62)),
-    /** Black anodised knob with a blue (compression) scale, the GRIP X2 inner LSC knob. */
-    Black(Color(0xFF2A2D33), Color(0xFF5B9BFF)),
+    /** A black compression dial; the grey rim keeps it visible on the dark theme. */
+    Black(Color(0xFF2A2D33), Color(0xFF5B9BFF), Color(0xFF7D8590)),
+    /** A black rebound dial. */
+    BlackRebound(Color(0xFF2A2D33), Color(0xFFFF6B62), Color(0xFF7D8590)),
+    /** A black rebound knob with a red rim (RockShox shocks). */
+    BlackRed(Color(0xFF2A2D33), Color(0xFFFF6B62), Color(0xFFD6352F)),
+    /** A plain gray metal compression knob. */
+    Gray(Color(0xFF9299A2), Color(0xFF5B9BFF), Color(0xFF525860), Color(0xFF1B1E23)),
+    /** Bare metal with a blue rim (the HSC socket on earlier RockShox shocks). */
+    Silver(Color(0xFFB4BBC3), Color(0xFF5B9BFF), Color(0xFF2F6FE0), Color(0xFF1B1E23)),
 }
 
 /** Which knob of a concentric pair is being edited. */
@@ -87,10 +100,13 @@ private val CapBlack = Color(0xFF2A2D33)
 private val LeverEdge = Color(0xFF7D8590)
 
 /** Theme colours the dial needs, read in composition and passed to the draw code. */
-private class DialTheme(val base: Color, val line: Color, val tick: Color, val ink: Color)
+private class DialTheme(val base: Color, val line: Color, val tick: Color, val ink: Color, val dark: Boolean) {
+    /** The lit mark and number on the scale: darker on the light theme, where the dark theme's tints are too pale. */
+    fun lit(hue: DialHue): Color = if (dark) hue.accent else if (hue.accent == DialHue.Red.accent) Color(0xFFB4231E) else Color(0xFF1F57BD)
+}
 
 @Composable
-private fun dialTheme(): DialTheme { val c = Avx.c; return DialTheme(c.panel2, c.line, c.mute, c.ink) }
+private fun dialTheme(): DialTheme { val c = Avx.c; return DialTheme(c.panel2, c.line, c.mute, c.ink, c.dark) }
 
 /** Degrees clockwise from 12 o'clock for a click count. */
 fun dialAngle(clicks: Int, max: Int): Float = A0 - clicks * (SWEEP / max)
@@ -113,9 +129,10 @@ private fun DrawScope.knob(
     notchW: Float = r * 0.18f, fillAlpha: Float = alpha,
 ) {
     drawCircle(hue.fill, r, center, alpha = fillAlpha)
+    hue.edge?.let { val w = (r * 0.06f).coerceAtLeast(1.5f); drawCircle(it, r - w / 2, center, alpha = fillAlpha, style = Stroke(w)) }
     rotate(deg, center) {
         val w = notchW.coerceAtLeast(2f)
-        drawRoundRect(Color.White, Offset(center.x - w / 2, center.y - to), Size(w, to - from), CornerRadius(w / 2), alpha = alpha)
+        drawRoundRect(hue.mark, Offset(center.x - w / 2, center.y - to), Size(w, to - from), CornerRadius(w / 2), alpha = alpha)
     }
 }
 
@@ -330,7 +347,7 @@ fun AdjusterDial(
         val c = Offset(size.width / 2f, size.height / 2f)
         val r = s * 0.27f
         baseDisc(t, c, r + s * 0.025f)
-        bezel(tm, t, c, r + s * 0.035f, max, value, profile, hue.accent, every, numbers, labelColor)
+        bezel(tm, t, c, r + s * 0.035f, max, value, profile, t.lit(hue), every, numbers, labelColor)
         knob(c, r, dialAngle(value, max), hue, r * if (hex) 0.62f else 0.28f, r * 0.9f, 1f)
         if (hex) hexSocket(c, r * 0.5f, dialAngle(value, max), hue, 1f)
         if (onValueChange != null) focusGlow(c, r + s * 0.012f, hue.accent, pulse.value, flash.value, s * 0.012f)
@@ -389,8 +406,8 @@ fun ConcentricDial(
         baseDisc(t, c, bigR + s * 0.025f)
         // The numbered scale belongs to the adjuster being edited: the inner
         // knob's clicks while it has focus, otherwise the outer ring's.
-        if (focus == DialFocus.Inner) bezel(tm, t, c, bigR + s * 0.035f, innerMax, inner, innerProfile, innerHue.accent, 4, numbers, labelColor, 1f)
-        else bezel(tm, t, c, bigR + s * 0.035f, outerMax, outer, outerProfile, hue.accent, if (outerMax <= 8) 1 else 2, numbers, labelColor, dimO)
+        if (focus == DialFocus.Inner) bezel(tm, t, c, bigR + s * 0.035f, innerMax, inner, innerProfile, t.lit(innerHue), 4, numbers, labelColor, 1f)
+        else bezel(tm, t, c, bigR + s * 0.035f, outerMax, outer, outerProfile, t.lit(hue), if (outerMax <= 8) 1 else 2, numbers, labelColor, dimO)
         knob(c, bigR, dialAngle(outer, outerMax), hue, hole + len * 1.7f + s * 0.015f, bigR - s * 0.012f, dimO,
             notchW = s * 0.026f, fillAlpha = if (focus == DialFocus.Inner) 0.75f else 1f)
         innerScale(c, hole + s * 0.006f, len, innerMax, inner, innerProfile, dimI)
@@ -425,17 +442,20 @@ fun LeverCap(angle: Float, angles: List<Float>, modifier: Modifier = Modifier) {
     }
 }
 
-/** Black air-spring top cap with the orange Schrader valve cover. */
+/** The cap over the air valve, in the part's colour, with the cross-shaped grip the makers use. */
 @Composable
-fun AirCap(modifier: Modifier = Modifier) {
+fun AirCap(hue: DialHue, modifier: Modifier = Modifier) {
     val t = dialTheme()
     Canvas(modifier) {
         val c = Offset(size.width / 2f, size.height / 2f)
         val r = size.minDimension * 0.33f
         baseDisc(t, c, r * 1.18f)
-        drawCircle(CapBlack, r, c)
-        for (i in 0 until 6) drawCircle(Color(0xFF17191D), r * 0.07f, polar(c, r * 0.8f, i * 60f))
-        drawCircle(Color(0xFFEB6834), r * 0.32f, c)
-        drawCircle(Color(0xFF2A1A12), r * 0.14f, c)
+        drawCircle(hue.fill, r, c)
+        hue.edge?.let { drawCircle(it, r * 0.97f, c, style = Stroke(r * 0.06f)) }
+        // Solid colours, so the arms do not show through each other where they cross.
+        val groove = lerp(hue.fill, Color.Black, 0.35f)
+        val grip = lerp(hue.fill, Color.White, 0.16f)
+        for ((color, w) in listOf(groove to 0.5f, grip to 0.36f)) for (i in 0 until 4)
+            drawLine(color, c, polar(c, r * 0.66f, 45f + i * 90f), strokeWidth = r * w, cap = StrokeCap.Round)
     }
 }

@@ -48,10 +48,10 @@ jumps") names the dials to turn, the direction and the number of clicks. Each bi
 
 ## Parts
 
-The catalog (`app/src/main/assets/suspension-catalog.json`) has FOX forks (36 GRIP X2 and GRIP, 38 GRIP X2 2024–2026
-and 2027, AWL HD) and shocks (Float X Factory and Performance, Float Performance, Float Rhythm, Float X2), and
-RockShox forks (ZEB, Lyrik and Pike, Ultimate and Select+) and shocks (Super Deluxe Ultimate, Vivid Ultimate). Where
-each number comes from is in [`docs/PARTS.md`](docs/PARTS.md). A starting click the maker does not publish is shown
+The catalog (`app/src/main/assets/suspension-catalog.json`) has FOX forks (34 FLOAT and Rhythm, 34SL, 36 GRIP X2
+and GRIP, 38 GRIP X2, 40 GRIP X2 and GRIP, AWL HD) and shocks (Float X Factory and Performance, Float Performance, Float Rhythm, Float X2), and
+RockShox forks (ZEB, Lyrik and Pike, Ultimate and Select+) and shocks (Super Deluxe Ultimate, Vivid Ultimate). Dials
+have the colors of the real ones where photos show them. Where each number comes from is in [`docs/PARTS.md`](docs/PARTS.md). A starting click the maker does not publish is shown
 as "—", not guessed. Other makers are not in the catalog yet.
 
 ## Privacy

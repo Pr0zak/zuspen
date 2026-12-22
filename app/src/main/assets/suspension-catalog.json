@@ -1,6 +1,6 @@
 {
  "version": 2,
- "note": "Forks and shocks Zuspen knows. Click counts are clicks out from fully closed (clockwise). Sources are in docs/PARTS.md. Per part: air_where (the valve), default (dials for a new setup), tips (extra advice for Diagnose; optional), sizes (fork travel or shock stroke in mm it comes in; the first is the default). Per adjuster: name (as it is called in advice), max (null when not published). Fork chart rows: psi is FOX's standard column, psi_ebike its E-Bike+ column where it prints one. Per shock: psi_rule weight (FOX's start: weight in lb as psi) and rebound_by_psi (FOX's starting rebound by air pressure, lo inclusive). A lever can be on a fork or a shock. Per adjuster, tool: the key that turns it, when it is a hex socket and not a knob. Per lever, angles: where the lever points for each position, in degrees clockwise from 12 o'clock, when it turns around a cap. Per part, manuals: the maker's own pages; drawing: the picture that shows where its dials sit (fork, float, float-x or float-x2; leave it out when none fits). Per part, by_weight (RockShox): starting values as straight lines over rider weight in lb, by fork travel (travels), with what an e-bike adds to the pressure (ebike_psi) or to the weight (ebike_lbs).",
+ "note": "Forks and shocks Zuspen knows. Click counts are clicks out from fully closed (clockwise). Sources are in docs/PARTS.md. Per part: air_where (the valve), default (dials for a new setup), tips (extra advice for Diagnose; optional), sizes (fork travel or shock stroke in mm it comes in; the first is the default). Per adjuster: name (as it is called in advice), max (null when not published). Fork chart rows: psi is FOX's standard column, psi_ebike its E-Bike+ column where it prints one. Per shock: psi_rule weight (FOX's start: weight in lb as psi) and rebound_by_psi (FOX's starting rebound by air pressure, lo inclusive). A lever can be on a fork or a shock. Per adjuster, tool: the key that turns it, when it is a hex socket and not a knob. Per lever, angles: where the lever points for each position, in degrees clockwise from 12 o'clock, when it turns around a cap. Per part, manuals: the maker's own pages; drawing: the picture that shows where its dials sit (fork, float, float-x or float-x2; leave it out when none fits). Per part, by_weight (RockShox): starting values as straight lines over rider weight in lb, by fork travel (travels), with what an e-bike adds to the pressure (ebike_psi) or to the weight (ebike_lbs). Per part, air_hue: the color of the air cap; per adjuster, hue: the color of the real dial (blue, red, black, black-red for black with a red rim, silver with a blue rim, gray).",
  "forks": [
   {
    "id": "fox36-factory-gripx2",
@@ -8,7 +8,7 @@
    "short": "FOX 36 GRIP X2",
    "drawing": "fork",
    "travel_mm": 160,
-   "air_where": "Schrader valve under the orange cap, top of the left leg",
+   "air_where": "Schrader valve under the cap, top of the left leg",
    "sag": {
     "target_pct": 17.5,
     "stroke_mm": 160,
@@ -203,7 +203,8 @@
      "label": "FOX manual 2027",
      "url": "https://tech.ridefox.com/bike/owners-manuals/3164/fork--2027-36mm"
     }
-   ]
+   ],
+   "air_hue": "blue"
   },
   {
    "id": "fox36-performance-grip",
@@ -504,6 +505,731 @@
    ]
   },
   {
+   "id": "fox34-performance-grip",
+   "name": "FOX 34 FLOAT GRIP",
+   "short": "FOX 34 GRIP",
+   "drawing": "fork",
+   "travel_mm": 140,
+   "air_where": "Schrader valve under the cap, top of the left leg",
+   "sag": {
+    "target_pct": 17.5,
+    "stroke_mm": 140,
+    "psi_step": 1,
+    "psi_lo": 40,
+    "psi_hi": 120,
+    "mm_step": 1.0,
+    "what": "stanchion",
+    "how": "Slide the O-ring down to the seal. Get on in riding position, standing with weight on the pedals, then step off gently without compressing it. Measure seal to O-ring."
+   },
+   "lever": {
+    "label": "Compression lever",
+    "positions": [
+     "OPEN",
+     "MEDIUM",
+     "FIRM"
+    ],
+    "angles": [
+     40,
+     90,
+     140
+    ]
+   },
+   "adjusters": [
+    {
+     "id": "lsr",
+     "short": "Rebound",
+     "name": "rebound knob",
+     "part": "knob",
+     "max": null,
+     "hue": "red",
+     "out": "faster",
+     "in": "slower",
+     "where": "Bottom of the right fork leg · looking up from below",
+     "what": "Rebound: tracking over chatter and roots, and recovery from hits."
+    }
+   ],
+   "chart": [
+    {
+     "min": 120,
+     "max": 130,
+     "psi": 64,
+     "lsr": 13
+    },
+    {
+     "min": 130,
+     "max": 140,
+     "psi": 69,
+     "lsr": 12
+    },
+    {
+     "min": 140,
+     "max": 150,
+     "psi": 74,
+     "lsr": 11
+    },
+    {
+     "min": 150,
+     "max": 160,
+     "psi": 78,
+     "lsr": 10
+    },
+    {
+     "min": 160,
+     "max": 170,
+     "psi": 83,
+     "lsr": 9
+    },
+    {
+     "min": 170,
+     "max": 180,
+     "psi": 88,
+     "lsr": 8
+    },
+    {
+     "min": 180,
+     "max": 190,
+     "psi": 92,
+     "lsr": 7
+    },
+    {
+     "min": 190,
+     "max": 200,
+     "psi": 97,
+     "lsr": 6
+    },
+    {
+     "min": 200,
+     "max": 210,
+     "psi": 102,
+     "lsr": 5
+    },
+    {
+     "min": 210,
+     "max": 220,
+     "psi": 106,
+     "lsr": 4
+    },
+    {
+     "min": 220,
+     "max": 230,
+     "psi": 111,
+     "lsr": 3
+    },
+    {
+     "min": 230,
+     "max": 240,
+     "psi": 116,
+     "lsr": 2
+    },
+    {
+     "min": 240,
+     "max": 250,
+     "psi": 120,
+     "lsr": 1
+    }
+   ],
+   "sizes": [
+    140,
+    120,
+    130
+   ],
+   "manuals": [
+    {
+     "label": "FOX manual 2026",
+     "url": "https://tech.ridefox.com/bike/owners-manuals/3104/fork--2026-32mm-34mm"
+    },
+    {
+     "label": "FOX manual 2027",
+     "url": "https://tech.ridefox.com/bike/owners-manuals/3162/fork--2027-32mm-34mm"
+    }
+   ]
+  },
+  {
+   "id": "fox34-rhythm-grip",
+   "name": "FOX 34 Rhythm GRIP",
+   "short": "FOX 34 Rhythm",
+   "drawing": "fork",
+   "travel_mm": 140,
+   "air_where": "Schrader valve under the cap, top of the left leg",
+   "sag": {
+    "target_pct": 17.5,
+    "stroke_mm": 140,
+    "psi_step": 1,
+    "psi_lo": 40,
+    "psi_hi": 120,
+    "mm_step": 1.0,
+    "what": "stanchion",
+    "how": "Slide the O-ring down to the seal. Get on in riding position, standing with weight on the pedals, then step off gently without compressing it. Measure seal to O-ring."
+   },
+   "lever": {
+    "label": "Compression lever",
+    "positions": [
+     "OPEN",
+     "MEDIUM",
+     "FIRM"
+    ],
+    "angles": [
+     40,
+     90,
+     140
+    ]
+   },
+   "adjusters": [
+    {
+     "id": "lsr",
+     "short": "Rebound",
+     "name": "rebound knob",
+     "part": "knob",
+     "max": null,
+     "hue": "red",
+     "out": "faster",
+     "in": "slower",
+     "where": "Bottom of the right fork leg · looking up from below",
+     "what": "Rebound: tracking over chatter and roots, and recovery from hits."
+    }
+   ],
+   "chart": [
+    {
+     "min": 120,
+     "max": 130,
+     "psi": 58,
+     "lsr": 13
+    },
+    {
+     "min": 130,
+     "max": 140,
+     "psi": 63,
+     "lsr": 12
+    },
+    {
+     "min": 140,
+     "max": 150,
+     "psi": 68,
+     "lsr": 11
+    },
+    {
+     "min": 150,
+     "max": 160,
+     "psi": 72,
+     "lsr": 10
+    },
+    {
+     "min": 160,
+     "max": 170,
+     "psi": 77,
+     "lsr": 9
+    },
+    {
+     "min": 170,
+     "max": 180,
+     "psi": 82,
+     "lsr": 8
+    },
+    {
+     "min": 180,
+     "max": 190,
+     "psi": 86,
+     "lsr": 7
+    },
+    {
+     "min": 190,
+     "max": 200,
+     "psi": 91,
+     "lsr": 6
+    },
+    {
+     "min": 200,
+     "max": 210,
+     "psi": 96,
+     "lsr": 5
+    },
+    {
+     "min": 210,
+     "max": 220,
+     "psi": 100,
+     "lsr": 4
+    },
+    {
+     "min": 220,
+     "max": 230,
+     "psi": 105,
+     "lsr": 3
+    },
+    {
+     "min": 230,
+     "max": 240,
+     "psi": 110,
+     "lsr": 2
+    },
+    {
+     "min": 240,
+     "max": 250,
+     "psi": 114,
+     "lsr": 1
+    }
+   ],
+   "sizes": [
+    140,
+    120,
+    130,
+    150
+   ],
+   "manuals": [
+    {
+     "label": "FOX manual 2026",
+     "url": "https://tech.ridefox.com/bike/owners-manuals/3104/fork--2026-32mm-34mm"
+    },
+    {
+     "label": "FOX manual 2027",
+     "url": "https://tech.ridefox.com/bike/owners-manuals/3162/fork--2027-32mm-34mm"
+    }
+   ]
+  },
+  {
+   "id": "fox34sl-gripsl",
+   "name": "FOX 34SL GRIP SL (2026–2027)",
+   "short": "FOX 34SL GRIP SL",
+   "drawing": "fork",
+   "travel_mm": 130,
+   "air_where": "Schrader valve under the cap, top of the left leg",
+   "sag": {
+    "target_pct": 17.5,
+    "stroke_mm": 130,
+    "psi_step": 1,
+    "psi_lo": 40,
+    "psi_hi": 120,
+    "mm_step": 1.0,
+    "what": "stanchion",
+    "how": "Slide the O-ring down to the seal. Get on in riding position, standing with weight on the pedals, then step off gently without compressing it. Measure seal to O-ring."
+   },
+   "lever": {
+    "label": "Compression lever",
+    "positions": [
+     "OPEN",
+     "MEDIUM",
+     "FIRM"
+    ],
+    "angles": [
+     40,
+     90,
+     140
+    ]
+   },
+   "adjusters": [
+    {
+     "id": "lsr",
+     "short": "Rebound",
+     "name": "rebound knob",
+     "part": "knob",
+     "max": 17,
+     "hue": "red",
+     "out": "faster",
+     "in": "slower",
+     "where": "Bottom of the right fork leg · looking up from below",
+     "what": "Rebound: tracking over chatter and roots, and recovery from hits."
+    }
+   ],
+   "chart": [
+    {
+     "min": 120,
+     "max": 130,
+     "psi": 64,
+     "lsr": 13
+    },
+    {
+     "min": 130,
+     "max": 140,
+     "psi": 69,
+     "lsr": 12
+    },
+    {
+     "min": 140,
+     "max": 150,
+     "psi": 74,
+     "lsr": 11
+    },
+    {
+     "min": 150,
+     "max": 160,
+     "psi": 78,
+     "lsr": 10
+    },
+    {
+     "min": 160,
+     "max": 170,
+     "psi": 83,
+     "lsr": 9
+    },
+    {
+     "min": 170,
+     "max": 180,
+     "psi": 88,
+     "lsr": 8
+    },
+    {
+     "min": 180,
+     "max": 190,
+     "psi": 92,
+     "lsr": 7
+    },
+    {
+     "min": 190,
+     "max": 200,
+     "psi": 97,
+     "lsr": 6
+    },
+    {
+     "min": 200,
+     "max": 210,
+     "psi": 102,
+     "lsr": 5
+    },
+    {
+     "min": 210,
+     "max": 220,
+     "psi": 106,
+     "lsr": 4
+    },
+    {
+     "min": 220,
+     "max": 230,
+     "psi": 111,
+     "lsr": 3
+    },
+    {
+     "min": 230,
+     "max": 240,
+     "psi": 116,
+     "lsr": 2
+    },
+    {
+     "min": 240,
+     "max": 250,
+     "psi": 120,
+     "lsr": 1
+    }
+   ],
+   "sizes": [
+    130,
+    110,
+    120
+   ],
+   "manuals": [
+    {
+     "label": "FOX manual 2026",
+     "url": "https://tech.ridefox.com/bike/owners-manuals/3087/fork--2026-34sl"
+    },
+    {
+     "label": "FOX manual 2027",
+     "url": "https://tech.ridefox.com/bike/owners-manuals/3163/fork--2027-34sl"
+    }
+   ]
+  },
+  {
+   "id": "fox34sl-gripx-2026",
+   "name": "FOX 34SL GRIP X (2026)",
+   "short": "FOX 34SL GRIP X",
+   "drawing": "fork",
+   "travel_mm": 130,
+   "air_where": "Schrader valve under the cap, top of the left leg",
+   "sag": {
+    "target_pct": 17.5,
+    "stroke_mm": 130,
+    "psi_step": 1,
+    "psi_lo": 40,
+    "psi_hi": 120,
+    "mm_step": 1.0,
+    "what": "stanchion",
+    "how": "Slide the O-ring down to the seal. Get on in riding position, standing with weight on the pedals, then step off gently without compressing it. Measure seal to O-ring."
+   },
+   "adjusters": [
+    {
+     "id": "hsc",
+     "short": "HSC",
+     "name": "outer HSC ring",
+     "part": "outer ring",
+     "max": 15,
+     "hue": "blue",
+     "out": "softer",
+     "in": "firmer",
+     "partner": "lsc",
+     "start": 10,
+     "where": "Top of the right fork leg · looking down from the saddle",
+     "what": "High-speed compression: square-edge hits, rocks and drops."
+    },
+    {
+     "id": "lsc",
+     "short": "LSC",
+     "name": "inner LSC knob",
+     "part": "inner knob",
+     "max": 16,
+     "hue": "black",
+     "out": "softer",
+     "in": "firmer",
+     "partner": "hsc",
+     "start": 10,
+     "where": "Top of the right fork leg · looking down from the saddle",
+     "what": "Low-speed compression: brake dive and support in berms."
+    },
+    {
+     "id": "lsr",
+     "short": "Rebound",
+     "name": "rebound knob",
+     "part": "knob",
+     "max": 17,
+     "hue": "red",
+     "out": "faster",
+     "in": "slower",
+     "where": "Bottom of the right fork leg · looking up from below",
+     "what": "Rebound: tracking over chatter and roots, and recovery from hits."
+    }
+   ],
+   "chart": [
+    {
+     "min": 120,
+     "max": 130,
+     "psi": 64,
+     "lsr": 13
+    },
+    {
+     "min": 130,
+     "max": 140,
+     "psi": 69,
+     "lsr": 12
+    },
+    {
+     "min": 140,
+     "max": 150,
+     "psi": 74,
+     "lsr": 11
+    },
+    {
+     "min": 150,
+     "max": 160,
+     "psi": 78,
+     "lsr": 10
+    },
+    {
+     "min": 160,
+     "max": 170,
+     "psi": 83,
+     "lsr": 9
+    },
+    {
+     "min": 170,
+     "max": 180,
+     "psi": 88,
+     "lsr": 8
+    },
+    {
+     "min": 180,
+     "max": 190,
+     "psi": 92,
+     "lsr": 7
+    },
+    {
+     "min": 190,
+     "max": 200,
+     "psi": 97,
+     "lsr": 6
+    },
+    {
+     "min": 200,
+     "max": 210,
+     "psi": 102,
+     "lsr": 5
+    },
+    {
+     "min": 210,
+     "max": 220,
+     "psi": 106,
+     "lsr": 4
+    },
+    {
+     "min": 220,
+     "max": 230,
+     "psi": 111,
+     "lsr": 3
+    },
+    {
+     "min": 230,
+     "max": 240,
+     "psi": 116,
+     "lsr": 2
+    },
+    {
+     "min": 240,
+     "max": 250,
+     "psi": 120,
+     "lsr": 1
+    }
+   ],
+   "sizes": [
+    130,
+    110,
+    120
+   ],
+   "manuals": [
+    {
+     "label": "FOX manual 2026",
+     "url": "https://tech.ridefox.com/bike/owners-manuals/3087/fork--2026-34sl"
+    }
+   ],
+   "air_hue": "blue"
+  },
+  {
+   "id": "fox34sl-gripx-2027",
+   "name": "FOX 34SL GRIP X (2027)",
+   "short": "FOX 34SL GRIP X",
+   "drawing": "fork",
+   "travel_mm": 130,
+   "air_where": "Schrader valve under the cap, top of the left leg",
+   "sag": {
+    "target_pct": 17.5,
+    "stroke_mm": 130,
+    "psi_step": 1,
+    "psi_lo": 40,
+    "psi_hi": 120,
+    "mm_step": 1.0,
+    "what": "stanchion",
+    "how": "Slide the O-ring down to the seal. Get on in riding position, standing with weight on the pedals, then step off gently without compressing it. Measure seal to O-ring."
+   },
+   "adjusters": [
+    {
+     "id": "hsc",
+     "short": "HSC",
+     "name": "outer HSC ring",
+     "part": "outer ring",
+     "max": 15,
+     "hue": "blue",
+     "out": "softer",
+     "in": "firmer",
+     "partner": "lsc",
+     "start": 5,
+     "where": "Top of the right fork leg · looking down from the saddle",
+     "what": "High-speed compression: square-edge hits, rocks and drops."
+    },
+    {
+     "id": "lsc",
+     "short": "LSC",
+     "name": "inner LSC knob",
+     "part": "inner knob",
+     "max": 16,
+     "hue": "black",
+     "out": "softer",
+     "in": "firmer",
+     "partner": "hsc",
+     "start": 5,
+     "where": "Top of the right fork leg · looking down from the saddle",
+     "what": "Low-speed compression: brake dive and support in berms."
+    },
+    {
+     "id": "lsr",
+     "short": "Rebound",
+     "name": "rebound knob",
+     "part": "knob",
+     "max": 17,
+     "hue": "red",
+     "out": "faster",
+     "in": "slower",
+     "where": "Bottom of the right fork leg · looking up from below",
+     "what": "Rebound: tracking over chatter and roots, and recovery from hits."
+    }
+   ],
+   "chart": [
+    {
+     "min": 120,
+     "max": 130,
+     "psi": 64,
+     "lsr": 13
+    },
+    {
+     "min": 130,
+     "max": 140,
+     "psi": 69,
+     "lsr": 12
+    },
+    {
+     "min": 140,
+     "max": 150,
+     "psi": 74,
+     "lsr": 11
+    },
+    {
+     "min": 150,
+     "max": 160,
+     "psi": 78,
+     "lsr": 10
+    },
+    {
+     "min": 160,
+     "max": 170,
+     "psi": 83,
+     "lsr": 9
+    },
+    {
+     "min": 170,
+     "max": 180,
+     "psi": 88,
+     "lsr": 8
+    },
+    {
+     "min": 180,
+     "max": 190,
+     "psi": 92,
+     "lsr": 7
+    },
+    {
+     "min": 190,
+     "max": 200,
+     "psi": 97,
+     "lsr": 6
+    },
+    {
+     "min": 200,
+     "max": 210,
+     "psi": 102,
+     "lsr": 5
+    },
+    {
+     "min": 210,
+     "max": 220,
+     "psi": 106,
+     "lsr": 4
+    },
+    {
+     "min": 220,
+     "max": 230,
+     "psi": 111,
+     "lsr": 3
+    },
+    {
+     "min": 230,
+     "max": 240,
+     "psi": 116,
+     "lsr": 2
+    },
+    {
+     "min": 240,
+     "max": 250,
+     "psi": 120,
+     "lsr": 1
+    }
+   ],
+   "sizes": [
+    130,
+    110,
+    120
+   ],
+   "manuals": [
+    {
+     "label": "FOX manual 2027",
+     "url": "https://tech.ridefox.com/bike/owners-manuals/3163/fork--2027-34sl"
+    }
+   ],
+   "air_hue": "blue"
+  },
+  {
    "id": "fox38-factory-gripx2-2026",
    "name": "FOX 38 Factory GRIP X2 (2024–2026)",
    "short": "FOX 38 GRIP X2",
@@ -696,7 +1422,8 @@
      "label": "FOX manual 2026",
      "url": "https://tech.ridefox.com/bike/owners-manuals/3103/fork--2026-38mm"
     }
-   ]
+   ],
+   "air_hue": "blue"
   },
   {
    "id": "fox38-factory-gripx2-2027",
@@ -874,6 +1601,326 @@
      "label": "FOX manual 2027",
      "url": "https://tech.ridefox.com/bike/owners-manuals/3166/fork--2027-38mm"
     }
+   ],
+   "air_hue": "blue"
+  },
+  {
+   "id": "fox40-factory-gripx2",
+   "name": "FOX 40 Factory GRIP X2",
+   "short": "FOX 40 GRIP X2",
+   "travel_mm": 203,
+   "air_where": "Schrader valve under the cap, top of the left leg",
+   "sag": {
+    "target_pct": 17.5,
+    "stroke_mm": 203,
+    "psi_step": 1,
+    "psi_lo": 40,
+    "psi_hi": 120,
+    "mm_step": 1.0,
+    "what": "stanchion",
+    "how": "Slide the O-ring down to the seal. Get on in riding position, standing with weight on the pedals, then step off gently without compressing it. Measure seal to O-ring."
+   },
+   "adjusters": [
+    {
+     "id": "hsc",
+     "short": "HSC",
+     "name": "outer HSC ring",
+     "part": "outer ring",
+     "max": 8,
+     "hue": "blue",
+     "out": "softer",
+     "in": "firmer",
+     "partner": "lsc",
+     "start": 5,
+     "where": "Top of the right fork leg · looking down from the saddle",
+     "what": "High-speed compression: square-edge hits, rocks and drops."
+    },
+    {
+     "id": "lsc",
+     "short": "LSC",
+     "name": "inner LSC knob",
+     "part": "inner knob",
+     "max": 16,
+     "hue": "black",
+     "out": "softer",
+     "in": "firmer",
+     "partner": "hsc",
+     "start": 10,
+     "where": "Top of the right fork leg · looking down from the saddle",
+     "what": "Low-speed compression: brake dive and support in berms."
+    },
+    {
+     "id": "hsr",
+     "short": "HSR",
+     "name": "outer HSR ring",
+     "part": "outer ring",
+     "max": 8,
+     "hue": "red",
+     "out": "faster",
+     "in": "slower",
+     "partner": "lsr",
+     "where": "Bottom of the right fork leg · looking up from below",
+     "what": "High-speed rebound: how the fork recovers from deep hits."
+    },
+    {
+     "id": "lsr",
+     "short": "LSR",
+     "name": "inner LSR knob",
+     "part": "inner knob",
+     "max": 16,
+     "hue": "red",
+     "out": "faster",
+     "in": "slower",
+     "partner": "hsr",
+     "where": "Bottom of the right fork leg · looking up from below",
+     "what": "Low-speed rebound: tracking over chatter and roots."
+    }
+   ],
+   "chart": [
+    {
+     "min": 120,
+     "max": 130,
+     "psi": 54,
+     "lsr": 10,
+     "hsr": 8
+    },
+    {
+     "min": 130,
+     "max": 140,
+     "psi": 58,
+     "lsr": 9,
+     "hsr": 8
+    },
+    {
+     "min": 140,
+     "max": 150,
+     "psi": 62,
+     "lsr": 8,
+     "hsr": 8
+    },
+    {
+     "min": 150,
+     "max": 160,
+     "psi": 66,
+     "lsr": 8,
+     "hsr": 8
+    },
+    {
+     "min": 160,
+     "max": 170,
+     "psi": 70,
+     "lsr": 7,
+     "hsr": 7
+    },
+    {
+     "min": 170,
+     "max": 180,
+     "psi": 74,
+     "lsr": 7,
+     "hsr": 7
+    },
+    {
+     "min": 180,
+     "max": 190,
+     "psi": 78,
+     "lsr": 6,
+     "hsr": 6
+    },
+    {
+     "min": 190,
+     "max": 200,
+     "psi": 82,
+     "lsr": 5,
+     "hsr": 5
+    },
+    {
+     "min": 200,
+     "max": 210,
+     "psi": 85,
+     "lsr": 5,
+     "hsr": 5
+    },
+    {
+     "min": 210,
+     "max": 220,
+     "psi": 89,
+     "lsr": 4,
+     "hsr": 4
+    },
+    {
+     "min": 220,
+     "max": 230,
+     "psi": 92,
+     "lsr": 3,
+     "hsr": 3
+    },
+    {
+     "min": 230,
+     "max": 240,
+     "psi": 96,
+     "lsr": 3,
+     "hsr": 3
+    },
+    {
+     "min": 240,
+     "max": 250,
+     "psi": 99,
+     "lsr": 2,
+     "hsr": 2
+    }
+   ],
+   "sizes": [
+    203,
+    190
+   ],
+   "manuals": [
+    {
+     "label": "FOX manual 2026",
+     "url": "https://tech.ridefox.com/bike/owners-manuals/3102/fork--2026-40mm"
+    },
+    {
+     "label": "FOX manual 2027",
+     "url": "https://tech.ridefox.com/bike/owners-manuals/3167/fork--2027-40mm"
+    }
+   ],
+   "air_hue": "blue"
+  },
+  {
+   "id": "fox40-grip",
+   "name": "FOX 40 GRIP",
+   "short": "FOX 40 GRIP",
+   "travel_mm": 203,
+   "air_where": "Schrader valve under the cap, top of the left leg",
+   "sag": {
+    "target_pct": 17.5,
+    "stroke_mm": 203,
+    "psi_step": 1,
+    "psi_lo": 40,
+    "psi_hi": 120,
+    "mm_step": 1.0,
+    "what": "stanchion",
+    "how": "Slide the O-ring down to the seal. Get on in riding position, standing with weight on the pedals, then step off gently without compressing it. Measure seal to O-ring."
+   },
+   "adjusters": [
+    {
+     "id": "lsc",
+     "short": "Compression",
+     "name": "compression knob",
+     "part": "knob",
+     "max": null,
+     "hue": "black",
+     "out": "softer",
+     "in": "firmer",
+     "start": 4,
+     "where": "Top of the right fork leg · looking down from the saddle",
+     "what": "Compression: support under braking and in berms, and how firm hits feel."
+    },
+    {
+     "id": "lsr",
+     "short": "Rebound",
+     "name": "rebound knob",
+     "part": "knob",
+     "max": null,
+     "hue": "red",
+     "out": "faster",
+     "in": "slower",
+     "where": "Bottom of the right fork leg · looking up from below",
+     "what": "Rebound: tracking over chatter and roots, and recovery from hits."
+    }
+   ],
+   "chart": [
+    {
+     "min": 120,
+     "max": 130,
+     "psi": 54,
+     "lsr": 13
+    },
+    {
+     "min": 130,
+     "max": 140,
+     "psi": 58,
+     "lsr": 12
+    },
+    {
+     "min": 140,
+     "max": 150,
+     "psi": 62,
+     "lsr": 11
+    },
+    {
+     "min": 150,
+     "max": 160,
+     "psi": 66,
+     "lsr": 10
+    },
+    {
+     "min": 160,
+     "max": 170,
+     "psi": 70,
+     "lsr": 9
+    },
+    {
+     "min": 170,
+     "max": 180,
+     "psi": 74,
+     "lsr": 8
+    },
+    {
+     "min": 180,
+     "max": 190,
+     "psi": 78,
+     "lsr": 7
+    },
+    {
+     "min": 190,
+     "max": 200,
+     "psi": 82,
+     "lsr": 6
+    },
+    {
+     "min": 200,
+     "max": 210,
+     "psi": 85,
+     "lsr": 5
+    },
+    {
+     "min": 210,
+     "max": 220,
+     "psi": 89,
+     "lsr": 4
+    },
+    {
+     "min": 220,
+     "max": 230,
+     "psi": 92,
+     "lsr": 3
+    },
+    {
+     "min": 230,
+     "max": 240,
+     "psi": 96,
+     "lsr": 2
+    },
+    {
+     "min": 240,
+     "max": 250,
+     "psi": 99,
+     "lsr": 1
+    }
+   ],
+   "sizes": [
+    203,
+    190
+   ],
+   "manuals": [
+    {
+     "label": "FOX manual 2026",
+     "url": "https://tech.ridefox.com/bike/owners-manuals/3102/fork--2026-40mm"
+    },
+    {
+     "label": "FOX manual 2027",
+     "url": "https://tech.ridefox.com/bike/owners-manuals/3167/fork--2027-40mm"
+    }
    ]
   },
   {
@@ -900,7 +1947,7 @@
      "name": "outer HSC ring",
      "part": "outer ring",
      "max": 4,
-     "hue": "blue",
+     "hue": "black",
      "out": "softer",
      "in": "firmer",
      "where": "Top of the right fork leg · looking down from the saddle · the middle is 2 clicks out",
@@ -928,7 +1975,7 @@
      "name": "rebound knob",
      "part": "knob",
      "max": 17,
-     "hue": "red",
+     "hue": "black",
      "out": "faster",
      "in": "slower",
      "where": "Bottom of the right fork leg · looking up from below",
@@ -1029,7 +2076,7 @@
      "name": "outer HSC ring",
      "part": "outer ring",
      "max": 4,
-     "hue": "blue",
+     "hue": "black",
      "out": "softer",
      "in": "firmer",
      "where": "Top of the right fork leg · looking down from the saddle · the middle is 2 clicks out",
@@ -1057,7 +2104,7 @@
      "name": "rebound knob",
      "part": "knob",
      "max": 17,
-     "hue": "red",
+     "hue": "black",
      "out": "faster",
      "in": "slower",
      "where": "Bottom of the right fork leg · looking up from below",
@@ -1204,7 +2251,7 @@
      "name": "outer HSC ring",
      "part": "outer ring",
      "max": 4,
-     "hue": "blue",
+     "hue": "black",
      "out": "softer",
      "in": "firmer",
      "where": "Top of the right fork leg · looking down from the saddle · the middle is 2 clicks out",
@@ -1232,7 +2279,7 @@
      "name": "rebound knob",
      "part": "knob",
      "max": 17,
-     "hue": "red",
+     "hue": "black",
      "out": "faster",
      "in": "slower",
      "where": "Bottom of the right fork leg · looking up from below",
@@ -1314,7 +2361,7 @@
      "name": "outer HSC ring",
      "part": "outer ring",
      "max": 4,
-     "hue": "blue",
+     "hue": "black",
      "out": "softer",
      "in": "firmer",
      "where": "Top of the right fork leg · looking down from the saddle · the middle is 2 clicks out",
@@ -1342,7 +2389,7 @@
      "name": "rebound knob",
      "part": "knob",
      "max": 17,
-     "hue": "red",
+     "hue": "black",
      "out": "faster",
      "in": "slower",
      "where": "Bottom of the right fork leg · looking up from below",
@@ -1489,7 +2536,7 @@
      "name": "outer HSC ring",
      "part": "outer ring",
      "max": 4,
-     "hue": "blue",
+     "hue": "black",
      "out": "softer",
      "in": "firmer",
      "where": "Top of the right fork leg · looking down from the saddle · the middle is 2 clicks out",
@@ -1517,7 +2564,7 @@
      "name": "rebound knob",
      "part": "knob",
      "max": 17,
-     "hue": "red",
+     "hue": "black",
      "out": "faster",
      "in": "slower",
      "where": "Bottom of the right fork leg · looking up from below",
@@ -1599,7 +2646,7 @@
      "name": "outer HSC ring",
      "part": "outer ring",
      "max": 4,
-     "hue": "blue",
+     "hue": "black",
      "out": "softer",
      "in": "firmer",
      "where": "Top of the right fork leg · looking down from the saddle · the middle is 2 clicks out",
@@ -1627,7 +2674,7 @@
      "name": "rebound knob",
      "part": "knob",
      "max": 17,
-     "hue": "red",
+     "hue": "black",
      "out": "faster",
      "in": "slower",
      "where": "Bottom of the right fork leg · looking up from below",
@@ -2321,7 +3368,7 @@
      "name": "HSC adjuster (3 mm hex)",
      "part": "socket",
      "max": 4,
-     "hue": "black",
+     "hue": "silver",
      "out": "softer",
      "in": "firmer",
      "where": "Hex socket marked HSC, above the reservoir · the middle is 2 clicks out",
@@ -2350,7 +3397,7 @@
      "name": "rebound ring",
      "part": "ring",
      "max": 14,
-     "hue": "red",
+     "hue": "black",
      "out": "faster",
      "in": "slower",
      "where": "Ring around the shock, below the eyelet at the reservoir end",
@@ -2426,7 +3473,7 @@
      "name": "HSC adjuster (3 mm hex)",
      "part": "socket",
      "max": 4,
-     "hue": "black",
+     "hue": "blue",
      "out": "softer",
      "in": "firmer",
      "where": "Hex socket marked HSC, above the reservoir · the middle is 2 clicks out",
@@ -2441,7 +3488,7 @@
      "name": "LSC knob",
      "part": "knob",
      "max": 4,
-     "hue": "black",
+     "hue": "gray",
      "out": "softer",
      "in": "firmer",
      "where": "Knurled knob on the end of the damper housing, opposite the Threshold lever · the middle is 2 clicks out",
@@ -2455,7 +3502,7 @@
      "name": "rebound knob",
      "part": "knob",
      "max": 14,
-     "hue": "red",
+     "hue": "black-red",
      "out": "faster",
      "in": "slower",
      "where": "Knob on the shock body, beside the Threshold lever",
@@ -2531,7 +3578,7 @@
      "name": "HSC adjuster (3 mm hex)",
      "part": "socket",
      "max": 4,
-     "hue": "black",
+     "hue": "blue",
      "out": "softer",
      "in": "firmer",
      "where": "Hex socket marked HSC, above the reservoir · the middle is 2 clicks out",
@@ -2560,7 +3607,7 @@
      "name": "rebound knob",
      "part": "knob",
      "max": 19,
-     "hue": "red",
+     "hue": "black-red",
      "out": "faster",
      "in": "slower",
      "where": "Knob beside the eyelet at the air-can end",

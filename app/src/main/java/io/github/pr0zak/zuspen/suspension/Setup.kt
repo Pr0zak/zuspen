@@ -282,8 +282,10 @@ class Symptom(
 
 val SYMPTOMS = listOf(
     Symptom("brake_dive", "Fork dives under braking or in steep berms",
-        "Fork LSC is not holding the front up.", listOf(Step(true, "lsc", -2))) { _, t ->
-        "Turn ${t(Step(true, "lsc", -2))}. It props the front up under braking without making square-edge hits harsh."
+        "The fork has too little compression support.", listOf(Step(true, "lsc", -2))) { kit, t ->
+        // A fork with one compression dial firms up on hits as well.
+        "Turn ${t(Step(true, "lsc", -2))}. It props the front up under braking" +
+            if (kit.adj(true, "hsc") != null) " without making square-edge hits harsh." else ", and hits feel firmer too."
     },
     Symptom("harsh_hands", "Harsh hands and arm pump in rock gardens",
         "High-speed compression is too firm and spikes on sharp edges.", listOf(Step(true, "hsc", 2))) { _, t ->
