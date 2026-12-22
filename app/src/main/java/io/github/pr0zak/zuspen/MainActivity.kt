@@ -34,6 +34,7 @@ class MainActivity : ComponentActivity() {
                         else SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
                     enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
                 }
+                LaunchedEffect(Unit) { Updater.start(applicationContext) }
                 var settings by rememberSaveable { mutableStateOf(false) }
                 Box {
                     SuspensionScreen(onSettings = { settings = true }, settingsOpen = settings)

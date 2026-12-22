@@ -111,6 +111,8 @@ internal fun HomeHeader(
     val c = Avx.c
     var open by remember { mutableStateOf(false) }
     val now = bikes.firstOrNull { it.id == bikeId }
+    val update = Updater.available
+    Column(Modifier.background(c.app)) {
     Row(
         Modifier.fillMaxWidth().background(c.app).windowInsetsPadding(barInsets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
             .padding(start = 14.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
@@ -160,6 +162,12 @@ internal fun HomeHeader(
             }
         }
         IconButton(onClick = onSettings) { Icon(Icons.Filled.Settings, "Settings", tint = c.ink2) }
+    }
+        if (update != null) Text(
+            "Zuspen ${update.version} is available", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = c.accent,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp).clip(RoundedCornerShape(12.dp)).background(c.accentSoft)
+                .clickable(role = Role.Button, onClickLabel = "Open Settings", onClick = onSettings).heightIn(min = 48.dp).padding(horizontal = 14.dp, vertical = 14.dp),
+        )
     }
 }
 

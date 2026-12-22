@@ -1,4 +1,8 @@
-# Zuspen
+<p align="center">
+  <img src="design/logo/zuspen-valve-z-512.png" width="128" alt="Zuspen logo">
+</p>
+
+<h1 align="center">Zuspen</h1>
 
 Mountain bike suspension setup for Android. From the fork, rear shock, rider weight and riding style it gives
 starting air pressure and rebound and compression clicks, with the sag to aim for. A symptom list ("Rear kicks up on
@@ -9,8 +13,16 @@ jumps") names the dials to turn, the direction and the number of clicks. Each bi
   &nbsp;
   <img src="docs/images/anim-dial.gif" width="240" alt="Turning the fork's low-speed compression knob one click at a time, then back to the profile's value">
   &nbsp;
-  <img src="docs/images/anim-theme.gif" width="240" alt="Main screen in the dark and light themes">
+  <img src="docs/images/anim-part.gif" width="240" alt="Main screen, then the pages of the fork and the shock, each with a drawing of where its dials are">
 </p>
+
+## Install
+
+Android 11 or newer. Download `zuspen-X.Y.Z.apk` from the [latest release](https://github.com/Pr0zak/zuspen/releases/latest)
+on the phone and open it; Android asks to allow installs from the browser the first time. Zuspen is not on Google Play.
+
+From 0.2.0 on, the app looks for a new release once a day and shows it at the top of the main screen. Settings has the
+Update button, a Check for updates button and the switch for the daily check. Android asks before it installs an update.
 
 ## What it does
 
@@ -46,6 +58,7 @@ jumps") names the dials to turn, the direction and the number of clicks. Each bi
 |---|---|---|
 | Fork and shock dials | <img src="docs/images/dark-main.png" width="220" alt="Main screen, dark"> | <img src="docs/images/light-main.png" width="220" alt="Main screen, light"> |
 | Switching bikes | <img src="docs/images/dark-menu.png" width="220" alt="List of bikes, dark"> | <img src="docs/images/light-menu.png" width="220" alt="List of bikes, light"> |
+| Fork page | <img src="docs/images/dark-part.png" width="220" alt="Page about the fork, dark"> | <img src="docs/images/light-part.png" width="220" alt="Page about the fork, light"> |
 | Fork compression dial | <img src="docs/images/dark-dial.png" width="220" alt="Fork compression dial, dark"> | <img src="docs/images/light-dial.png" width="220" alt="Fork compression dial, light"> |
 | Fork, shock and travel | <img src="docs/images/dark-bike.png" width="220" alt="Bike sheet, dark"> | <img src="docs/images/light-bike.png" width="220" alt="Bike sheet, light"> |
 | Symptoms | <img src="docs/images/dark-diagnose.png" width="220" alt="Symptom list, dark"> | <img src="docs/images/light-diagnose.png" width="220" alt="Symptom list, light"> |
@@ -65,17 +78,22 @@ as "—", not guessed. Other makers are not in the catalog yet.
 Setups, profiles and sag readings are kept on the phone; Android backup is off. API keys are stored encrypted with
 the Android Keystore. Ask AI sends the question to the chosen AI with the setup: fork and shock models, travel and
 stroke, dials and levers, volume spacers, sag readings with their dates, rider weight, riding style, wheels, the e-bike setting and
-the active profile's name. Gemini Nano answers on the phone. The app has no account and no analytics.
+the active profile's name. Gemini Nano answers on the phone. The daily update check asks GitHub for this repo's list of releases and sends nothing
+about the rider or the bikes. The app has no account and no analytics.
 
 ## Build
 
 ```
-./gradlew :app:assembleDebug :app:testDebugUnitTest
+./gradlew :app:assembleGithubDebug :app:testGithubDebugUnitTest
 ```
 
+There are two builds: `github` updates itself from the releases here, and `play` is for Google Play and has no updater.
 Release builds are signed with the key in `keystores/` (not in git). A tag `vX.Y.Z` matching `VERSION` builds the
 signed APK and Play bundle in GitHub Actions; the notes come from `release-notes/X.Y.Z.md`.
 
-Plan and decisions: [`docs/PLAN.md`](docs/PLAN.md).
+## License
+
+[GPL-3.0](LICENSE). FOX, RockShox, Marzocchi and the other product names belong to their owners; Zuspen is not
+connected with them. The drawings are Zuspen's own.
 
 Fonts: Saira Semi Condensed and JetBrains Mono, under the SIL Open Font License (`third_party/fonts/`).

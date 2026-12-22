@@ -19,7 +19,7 @@ import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.sp
 
 /**
- * Design tokens, carried over from ZevoSync. [Palettes] sets Zuspen's own
+ * Design tokens. [Palettes] sets Zuspen's own
  * ground, text and accent on top of these.
  */
 @Immutable

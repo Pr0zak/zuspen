@@ -20,8 +20,7 @@ import java.util.Locale
 /**
  * The app's own log: each line goes to logcat and to files/logs/app.log
  * (about 1 MB, then the older half is dropped), so a user can share what
- * happened. Never log keys, tokens or the ride data itself; [report] also
- * removes the bike serial, positions and addresses before sharing.
+ * happened. Never log keys, tokens or the rider's own text.
  */
 object AppLog {
     private const val MAX = 1_000_000L

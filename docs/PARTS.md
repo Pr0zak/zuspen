@@ -15,7 +15,7 @@ FOX prints a pressure chart by rider weight in each fork manual. The 36 and 2026
 - **38, 2027:** one "FLOAT / E-Bike+" column, 54–104 psi. It runs 18–28 psi lower than the 2026 fork.
 - **AWL HD / AWL HD Sport:** an e-bike fork with one column, 71–120 psi. Max 120 psi.
 
-The catalog had only the E-Bike+ values until 2026-12-21, because it came from an e-bike app (ZevoSync).
+The catalog had only the E-Bike+ values until 2026-12-21.
 
 Manuals: [36 2026](https://tech.ridefox.com/bike/owners-manuals/3089/fork--2026-36mm),
 [36 2027](https://tech.ridefox.com/bike/owners-manuals/3164/fork--2027-36mm),
@@ -245,6 +245,6 @@ RAIL rebound is listed as 9 clicks but its tables go to 13.
 Sag is a share of fork travel or shock stroke, so each bike stores both (Your bike → Fork travel, Shock stroke).
 The catalog's `sizes` list the common ones; the first is the default.
 
-## Still to add (Zote task 5cstspri)
+## Still to add
 
 Other makers (Öhlins, DVO, Manitou, SR Suntour and more), coil shocks, and RockShox's cross-country forks (SID, Reba, Recon, Judy).

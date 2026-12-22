@@ -18,6 +18,18 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("metric", false)
         set(v) = sp.edit().putBoolean("metric", v).apply()
 
+    /** Look for a newer version once a day (GitHub build only). */
+    var updateCheck: Boolean
+        get() = sp.getBoolean("update_check", true)
+        set(v) = sp.edit().putBoolean("update_check", v).apply()
+    var updateCheckedAt: Long
+        get() = sp.getLong("update_checked_at", 0)
+        set(v) = sp.edit().putLong("update_checked_at", v).apply()
+    /** The newest release at the last check, as JSON, or "". */
+    var updateFound: String
+        get() = sp.getString("update_found", "") ?: ""
+        set(v) = sp.edit().putString("update_found", v).apply()
+
     /** The suspension setup as last edited on this phone, as JSON. */
     var suspensionJson: String
         get() = sp.getString("suspension_json", "") ?: ""

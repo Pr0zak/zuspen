@@ -18,3 +18,7 @@ build/
 
 # Phone and emulator screenshots
 design/shots/
+
+# Working notes, kept on the development machine
+CLAUDE.md
+docs/PLAN.md

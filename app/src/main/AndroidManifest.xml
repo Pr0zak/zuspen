@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Ask AI only: sends the rider's question to the AI provider with their own key. -->
+    <!-- Ask AI sends the rider's question to the AI provider with their own key; the GitHub build also looks for updates. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
     <application

@@ -22,6 +22,20 @@ android {
         versionCode = maj * 10000 + min * 100 + pat
     }
 
+    // Two builds from one source. "github": the APK on GitHub releases, which can update itself from them. "play": the
+    // Google Play build, which must not, so it has no permission to install packages (that is in src/github/).
+    flavorDimensions += "store"
+    productFlavors {
+        create("github") {
+            dimension = "store"
+            buildConfigField("boolean", "SELF_UPDATE", "true")
+        }
+        create("play") {
+            dimension = "store"
+            buildConfigField("boolean", "SELF_UPDATE", "false")
+        }
+    }
+
     buildFeatures {
         compose = true
         buildConfig = true
