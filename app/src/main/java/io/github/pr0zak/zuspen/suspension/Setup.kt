@@ -146,6 +146,8 @@ data class Setup(
             val was = p.spacers(fork); val now = spacers(fork)
             if (was >= 0 && was != now) add(Change("${if (fork) "Fork" else "Shock"} ${sp.inText}", was, now, "spacers", sp.text(was), sp.text(now)))
         }
+        if (style != p.style) add(Change("Riding style", 0, 0, "text", styleName(p.style), styleName(style)))
+        if (wheel != p.wheel) add(Change("Wheels", 0, 0, "text", wheelName(p.wheel), wheelName(wheel)))
         if (forkPsi != p.forkPsi) add(Change("Fork air", p.forkPsi, forkPsi, "psi"))
         kit.adjs.filter { it.fork }.forEach { a -> if (get(a) != p.get(a)) add(Change(a.label, p.get(a), get(a), "clicks")) }
         spacerChange(true)
@@ -167,6 +169,11 @@ data class Setup(
         }
     }
 }
+
+/** The riding styles by id, as shown. */
+val STYLES = listOf("balanced" to "Balanced", "plush" to "Plush", "enduro" to "Enduro", "park" to "Park")
+fun styleName(id: String): String = STYLES.firstOrNull { it.first == id }?.second ?: id
+fun wheelName(w: String): String = if (w == "mullet") "Mullet" else "$w\""
 
 /** [was] and [now]: the two values as shown. */
 data class Change(val label: String, val from: Int, val to: Int, val unit: String, val was: String = clicksText(from), val now: String = clicksText(to))

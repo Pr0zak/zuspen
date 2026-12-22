@@ -38,7 +38,6 @@ import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.PedalBike
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Straighten
@@ -106,7 +105,7 @@ internal fun AppLogo(size: Dp) {
 @Composable
 internal fun HomeHeader(
     bikes: List<BikeEntry>, bikeId: String,
-    onSwitch: (String) -> Unit, onAdd: () -> Unit, onEdit: () -> Unit, onRider: () -> Unit, onSettings: () -> Unit,
+    onSwitch: (String) -> Unit, onAdd: () -> Unit, onEdit: () -> Unit, onSettings: () -> Unit,
 ) {
     val c = Avx.c
     var open by remember { mutableStateOf(false) }
@@ -155,7 +154,6 @@ internal fun HomeHeader(
                 listOf(
                     Triple("Add a bike", Icons.Filled.Add, onAdd),
                     Triple("Edit this bike", Icons.Filled.PedalBike, onEdit),
-                    Triple("Rider and starting values", Icons.Filled.Person, onRider),
                 ).forEach { (label, icon, f) ->
                     DropdownMenuItem({ Text(label, color = c.ink) }, { act(f) }, leadingIcon = { Icon(icon, null, tint = c.ink2) })
                 }

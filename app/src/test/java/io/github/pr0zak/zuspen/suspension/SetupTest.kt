@@ -137,6 +137,9 @@ class SetupTest {
     @Test
     fun changes_list_air_and_each_dial() {
         val d = defaultSetup(kit)
+        // Riding style and wheels are kept with a profile; the rider's weight is not.
+        assertEquals(listOf("Riding style: Balanced → Park", "Wheels: 29\" → Mullet"),
+            d.copy(style = "park", wheel = "mullet", weightLbs = d.weightLbs + 20).changesFrom(kit, d.copy(style = "balanced", wheel = "29")).map { "${it.label}: ${it.was} → ${it.now}" })
         val c = d.withSetting(kit, "fork_psi", 99).withSetting(kit, "shock_lsr", 4).changesFrom(kit, d)
         assertEquals(listOf(Change("Fork air", 89, 99, "psi"), Change("Shock LSR", 6, 4, "clicks")), c)
     }

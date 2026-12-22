@@ -28,9 +28,12 @@ Update button, a Check for updates button and the switch for the daily check. An
 
 - **First start.** A new phone asks for the fork, the shock and the rider's weight with gear, then shows the
   starting values.
-- **Bikes and profiles.** The bike's name at the top opens the list of bikes, to switch, add or edit one. A row of
-  buttons switches the profiles saved for the bike in use. Each bike has its own fork, shock, fork travel, shock
-  stroke, wheels and e-bike setting. The screen shows how far the dials are from the chosen profile.
+- **Bikes and profiles.** The bike's name at the top opens the list of bikes, to switch, add or edit one. Each bike has
+  its own fork, shock, fork travel, shock stroke and e-bike setting. A row of buttons switches the profiles saved for the
+  bike in use, and Edit beside them changes a profile's name, riding style or wheels. When the dials differ from the
+  profile, the screen lists the changes with a Save button.
+- **Rider.** The Rider line on the main screen sets the weight, one for every bike and profile, the riding style and the
+  wheels, and shows the starting values for them.
 - **Dials.** The main screen has one row for the fork and one for the shock: air, compression and rebound. Knobs
   with a published click count are drawn with their range. Hex sockets and turning levers are drawn as such, with the key size. Clicks are
   counted out from fully closed (turned fully clockwise). An open dial has a small drawing beside it that shows
@@ -38,8 +41,8 @@ Update button, a Check for updates button and the switch for the daily check. An
 - **Part details.** Tapping the fork or shock heading opens a page with its drawing, sizes, target sag,
   maximum pressure, dials and the maker's manuals.
 - **Volume spacers.** The number of volume spacers (FOX, Marzocchi) or Bottomless Tokens (RockShox) in the fork and shock
-  is kept with each profile, under Air, up to the maker's maximum for the travel or stroke. Forks start at the factory count.
-- **Manuals.** Each part links to the maker's own manual for its model years; links open in the browser.
+  is kept with each profile, up to the maker's maximum for the travel or stroke. Forks start at the factory count. The spacer button in the Air tile sets it.
+- **Manuals.** A part's page links to the maker's own manual for its model years; links open in the browser.
 - **Starting values.** Fork pressure and rebound come from the maker's chart for the rider's weight, with its e-bike
   values where it gives them; RockShox's also depend on fork travel. Shock pressure starts at the makers' rule of rider
   weight in pounds as psi. Plush, Enduro and Park move air and compression from there; Park also slows rebound.
