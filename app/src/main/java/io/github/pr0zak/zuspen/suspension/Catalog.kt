@@ -75,6 +75,49 @@ data class Lever(val label: String, val positions: List<String>, val angles: Lis
 /** Which of the app's drawings shows where a part's dials sit; [id] is its name in the catalog. */
 enum class Drawing(val id: String) { Fork("fork"), Float("float"), FloatX("float-x"), FloatX2("float-x2") }
 
+/** The factory count (null when it depends on the bike) and the maximum of [Spacers] at one size. */
+data class SpacerRow(val mm: Double, val stock: Int?, val stockEbike: Int?, val max: Int)
+
+/**
+ * What makes a part's air chamber smaller: volume spacers (FOX, Marzocchi) or Bottomless Tokens (RockShox).
+ * Values are whole numbers; the shown one is the value over [scale] (10 for tenths of a cubic inch).
+ */
+data class Spacers(
+    /** "Volume spacers", "Bottomless Tokens" or "Token position". */
+    val name: String,
+    /** "in³" or "cc" when the parts are measured by size, null when they are counted. */
+    val unit: String?,
+    val scale: Int,
+    /** The step the advice uses. */
+    val change: Int,
+    /** One token that sits in a numbered position. */
+    val position: Boolean,
+    val rows: List<SpacerRow>,
+    val note: String?,
+    /** A lower maximum pressure (second) from this many (first) up. */
+    val psiHi: Pair<Int, Int>?,
+) {
+    /** The name inside a sentence; "Bottomless Tokens" is a product name and keeps its capitals. */
+    val inText: String get() = if (name.startsWith("Bottomless")) name else name.replaceFirstChar { it.lowercase() }
+
+    /** The name in one word, for the Air tile. */
+    val brief: String get() = when {
+        position -> "Position"
+        name.startsWith("Bottomless") -> "Tokens"
+        else -> name.substringAfterLast(' ').replaceFirstChar { it.uppercase() }
+    }
+
+    /** "2" or "0.4", without the unit; "—" when not set. */
+    fun number(v: Int): String = when {
+        v < 0 -> "—"
+        v % scale == 0 -> "${v / scale}"
+        else -> "${v / scale}.${v % scale}"
+    }
+
+    /** "2" or "0.4 in³". */
+    fun text(v: Int): String = number(v) + if (unit != null && v >= 0) " $unit" else ""
+}
+
 /** A page of the maker's own documentation. */
 data class Manual(val label: String, val url: String)
 
@@ -158,8 +201,6 @@ data class Part(
     val chart: List<ChartRow>,
     /** Air ("psi") and clicks for a new setup; empty when the catalog gives none. */
     val default: Map<String, Int>,
-    /** Extra advice by symptom id, e.g. "bottoming". */
-    val tips: Map<String, String>,
     /** Starting clicks by air pressure (FOX's shock tables). */
     val reboundByPsi: List<PsiRow>,
     /** "weight": the maker's starting pressure (FOX, RockShox) is the rider's weight in lb as psi. */
@@ -173,7 +214,17 @@ data class Part(
     val drawing: Drawing? = null,
     /** Starting values by weight, one entry per group of travels; empty when the part uses [chart] or [reboundByPsi]. */
     val byWeight: List<WeightLines> = emptyList(),
+    val spacers: Spacers? = null,
 ) {
+    /** The spacer limits at this part's travel or stroke; null when the maker gives none for it. */
+    val spacerRow: SpacerRow? get() = spacers?.rows?.firstOrNull { it.mm == sag.strokeMm }
+
+    /** The maker's factory count at this size, or [Setup.UNSET]. */
+    fun stockSpacers(ebike: Boolean): Int = spacerRow?.let { (if (ebike) it.stockEbike else null) ?: it.stock } ?: Setup.UNSET
+
+    /** The highest pressure the maker allows at this size with [spacers] fitted. */
+    fun maxPsi(spacers: Int): Int = minOf(sag.maxPsi, this.spacers?.psiHi?.takeIf { spacers >= it.first }?.second ?: Int.MAX_VALUE)
+
     /** The starting values for a weight at this part's travel (the nearest listed one), or none. */
     fun atWeight(weightLbs: Int, ebike: Boolean): Map<String, Int> =
         byWeight.minByOrNull { l -> l.travels.minOfOrNull { kotlin.math.abs(it - sag.strokeMm) } ?: 0.0 }?.at(weightLbs, ebike) ?: emptyMap()
@@ -224,7 +275,6 @@ data class Part(
             val ids = adj.map { it.id }
             val default = o.optJSONObject("default")?.let { d -> d.keys().asSequence().associateWith { d.getInt(it) } } ?: emptyMap()
             require(default.keys.all { it == "psi" || it in ids }) { "${o.optString("id")}: default names an unknown adjuster" }
-            val tips = o.optJSONObject("tips")?.let { d -> d.keys().asSequence().associateWith { d.getString(it) } } ?: emptyMap()
             val byPsi = o.optJSONArray("rebound_by_psi")?.let { a ->
                 (0 until a.length()).map { i ->
                     val r = a.getJSONObject(i)
@@ -268,7 +318,6 @@ data class Part(
                 adjusters = adj,
                 chart = chart,
                 default = default,
-                tips = tips,
                 reboundByPsi = byPsi,
                 psiRule = o.optString("psi_rule").ifBlank { null },
                 sizes = o.optJSONArray("sizes")?.let { a -> (0 until a.length()).map { a.getDouble(it) } }
@@ -282,6 +331,23 @@ data class Part(
                         .also { require((it == Drawing.Fork) == fork) { "${o.optString("id")}: drawing $d is for the other end" } }
                 },
                 byWeight = byWeight,
+                spacers = o.optJSONObject("spacers")?.let { sp ->
+                    Spacers(
+                        name = sp.getString("name"), unit = sp.str("unit"), scale = sp.optInt("scale", 1), change = sp.optInt("change", 1),
+                        position = sp.optBoolean("position"),
+                        rows = sp.getJSONArray("rows").let { a ->
+                            (0 until a.length()).map { i ->
+                                val r = a.getJSONObject(i)
+                                fun n(k: String) = if (r.has(k)) r.getInt(k) else null
+                                SpacerRow(r.getDouble("mm"), n("stock"), n("stock_ebike"), r.getInt("max")).also {
+                                    require((it.stock ?: 0) in 0..it.max && (it.stockEbike ?: 0) in 0..it.max) { "${o.optString("id")}: factory spacers above the maximum" }
+                                }
+                            }
+                        },
+                        note = sp.str("note"),
+                        psiHi = sp.optJSONObject("psi_hi")?.let { it.getInt("from") to it.getInt("psi") },
+                    )
+                },
             )
         }
     }

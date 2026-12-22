@@ -98,15 +98,56 @@ uses the same table as the Float X Performance.
 RockShox gives the same pressure rule (rider weight with gear in lb as psi) with 30% sag, ±5%. Starting rebound is
 TrailHead's formula: fully open at 80 lb, 1 click out at 320 lb, a straight line between, with 15 lb added for an e-bike.
 Compression starts in the middle, 2 clicks out. The maximum is 360 psi: it is printed on the Super Deluxe and Deluxe stickers
-and in the manual for the Vivid. The manual lowers it to 300 psi for the 2027 Vivid with a stroke of 67.5–75 mm, or
-with 5 or 6 Bottomless Tokens. The app applies the stroke limit to every Vivid (the 2024–2026 Vivid Ultimate shares an entry with the
-2027 one and allows 360) and does not know about tokens.
+and in the manual for the Vivid. For a stroke of 67.5–75 mm, or with 5 or 6 Bottomless Tokens, the maximum is 300 psi: the
+[2024 Vivid service manual](https://www.sram.com/globalassets/document-hierarchy/service-manuals/rockshox/rear-suspension/2024-vivid-service-manual.pdf)
+and the suspension manual's table for the 2027 Vivid both say so. The suspension manual's table for the 2024–2026 Vivid prints 360 psi for
+every row; the app uses the lower number for all of them.
 
 The RCT, RT and R versions have no rule of their own on TrailHead. The app assumes the Ultimate's rule for pressure and rebound where
 the number of rebound clicks is known (Super Deluxe, Vivid). The Deluxe has no published count, so its rebound shows "—".
 
 The Marzocchi Bomber Air uses rider weight in lb as psi, 25–30% sag and a 350 psi maximum. Its rebound table by air pressure is the same as FOX's
 ([guide](https://tech.ridefox.com/img/help/page2836-KNVM/inline/605-00-269_REV_A%202022%20Marzocchi%20Bomber%20Air%20Shock%20Owners%20Guide%20Rev%20A_FINAL.pdf)).
+
+## Volume spacers and Bottomless Tokens
+
+`spacers` in the catalog has the maker's maximum by fork travel or shock stroke and, for forks, the factory count. A new bike
+starts with the factory count; a shock starts at "not set", because the bike maker chooses what goes in it. A size without a
+published limit has no spacer setting in the app: the FOX Float at 70 and 75 mm and the Float X2 at 45 mm.
+
+| Fork | Factory / maximum by travel (mm) |
+|---|---|
+| FOX 36 | 160: 1/6, 150: 2/7, 140: 4/8. E-Bike+: 3, 4 and 4 from the factory |
+| FOX AWL HD Sport | 160: 3/6, 150: 4/7, 140: 4/8, 130: 5/9 |
+| FOX 34 FLOAT | 140: 1/5, 130: 2/5, 120: 3/6 |
+| FOX 34 Rhythm | 150: 0/4, 140: 0/4, 130: 1/5, 120: 2/5 |
+| FOX 34SL | 130: 1/4, 120: 2/5, 110: 3/5 |
+| FOX 38, 2026 manual | 180: 1/4, 170: 2/5, 160: 3/6, 150: 4/6. E-Bike+: one more from the factory |
+| FOX 38, 2027 | 180: 1/4, 170: 1/5, 160: 2/6. E-Optimized: 2, 2 and 3 from the factory. 10 cc and 5 cc spacers counted together |
+| FOX 40 | 203: 2/5, 190: 3/7 |
+| Marzocchi Super Z | 190: 0/4, 180: 1/5, 170: 2/6, 160: 3/7, 150: 4/8 |
+| Marzocchi Z1 | 180: 1/5, 170: 1/6, 160: 2/7, 150: 3/7, 140: 4/8, 130: 5/8 |
+| Marzocchi Z2 | 150: 0/4, 140: 0/4, 130: 1/5, 120: 2/5, 110: 3/6, 100: 4/6. E-Bike+: 2, 3, 4, 4, 5 and 6 from the factory |
+| ZEB 2023–2026, ZEB Base 2027 | 150: 2/5, 160: 1/5, 170: 1/4, 180: 0/4, 190: 0/4 |
+| ZEB 2027 (Linear XL) | 150: 1/5, 160: 1/4, 170: 0/4, 180: 0/3 |
+| Lyrik 2023–2026, Lyrik Base 2027 | 140: 1/5, 150: 0/5, 160: 0/5 |
+| Lyrik 2027 (Linear XL) | 140: 1/5, 150: 0/4, 160: 0/4, 170: 0/3 |
+| Pike | 120: 1/6, 130: 0/6, 140: 0/5 |
+| Psylo Gold / Psylo Silver | 0/2 / 1/2 at every travel |
+| Domain Gold | 150: 2/3, 160: 2/3, 170: 1/3, 180: 0/3 |
+
+These come from the manuals and specification sheets linked above. The ZEB numbers are for DebonAir+; the Dual Position Air version of
+the 2023–2026 ZEB has 2 from the factory at 160 mm, 1 at 170 mm and 0 at 180 mm, with the same maximums.
+
+| Shock | Maximum |
+|---|---|
+| FOX Float X | Total size, by stroke: 1.1 in³ to 52.5 mm, 1.0 to 60, 0.9 at 62.5, 0.8 to 67.5, 0.7 at 70, 0.6 at 72.5, 0.5 at 75 ([chart](https://tech.ridefox.com/img/help/page1147-Z52T/inline/605-01-321_REV_A%20Instruction%20FLOAT%20X%20Volume%20Spacer%20Installation_FINAL.pdf)). That is for a shock with an MCU bumper; FOX's chart without one goes up to 0.2 in³ higher |
+| Marzocchi Bomber Air | The same numbers in its own [chart](https://cdn.shopify.com/s/files/1/1640/5435/files/605-01-348_REV_A_Instruction-_BOMBER_AIR_Volume_Spacer_Installation_FINAL.pdf) |
+| FOX Float (2024 and later) | 0.9 in³ to 60 mm, 0.8 at 62.5, 0.7 at 65 ([chart](https://tech.ridefox.com/img/help/page2982-6HL2/inline/605-01-351_REV_A_2024%20FLOAT%20Air%20Volume%20Tuning%20Kit%20-%20FINAL2%201.pdf)) |
+| FOX Float X2 (2026 on) | 16 cc for 47.5–65 mm, 20 cc for 67.5–75 mm, in 1 cc and 2 cc spacers ([parts page](https://tech.ridefox.com/bike/parts-drawings/3052/float-x2-part-information)) |
+| RockShox Super Deluxe 2023–2026, Deluxe | 0–4 tokens ([service manual](https://www.sram.com/globalassets/document-hierarchy/service-manuals/rockshox/rear-suspension/2023-super-deluxe-service-manual.pdf)). Not in the app: the negative volume token and the extra tokens of the optional Linear XL air can |
+| RockShox Super Deluxe 2027 | One O-ring token in a numbered position: 0–4 to 45 mm, 0–5 to 55 mm, 0–6 to 65 mm (suspension manual) |
+| RockShox Vivid | 0–4 tokens to 45 mm, 0–6 for 47.5–65 mm, 0–4 for 67.5–75 mm |
 
 ## Dials
 

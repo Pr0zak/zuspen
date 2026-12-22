@@ -51,6 +51,17 @@ class AskAiTest {
         assertTrue(!p.contains("Avinox") && !p.contains("e-MTB"))
     }
 
+    @Test fun spacers_are_described_and_lower_the_pressure_limit() {
+        val k = Catalog.parse(File("src/main/assets/suspension-catalog.json").readText()).kit("rs-zeb-rc2-2027", "rs-vivid-rc2t")
+        val s = JSONObject("""{"fork":{"psi":130,"spacers":1},"shock":{"psi":200,"spacers":5}}""")
+        assertTrue(AskAi.systemPrompt(k, s).contains("- shock_psi: air pressure, 50-300 psi"))
+        assertTrue(AskAi.systemPrompt(k, s).contains("- Bottomless Tokens: 0 to 6;"))
+        assertEquals(300, AskAi.clean(listOf(ch("shock_psi", 350)), s, k).single().to)
+        val text = AskAi.describe(s, k)
+        assertTrue(text.contains("Fork Bottomless Tokens: 1 (from the factory: 0)."))
+        assertTrue(AskAi.describe(setup, kit).contains("Shock volume spacer: not known."))
+    }
+
     private val schema = JSONObject("""{"type":"object","additionalProperties":false,"required":["summary"],
         "properties":{"summary":{"type":"string"},"changes":{"type":"array","items":{"type":"object","additionalProperties":false,"properties":{"to":{"type":"integer"}}}}}}""")
 

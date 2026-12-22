@@ -1,6 +1,6 @@
 {
  "version": 2,
- "note": "Forks and shocks Zuspen knows. Click counts are clicks out from fully closed (clockwise). Sources are in docs/PARTS.md. Per part: air_where (the valve), default (dials for a new setup), tips (extra advice for Diagnose; optional), sizes (fork travel or shock stroke in mm it comes in; the first is the default). Per adjuster: name (as it is called in advice), max (null when not published). Fork chart rows: psi is FOX's standard column, psi_ebike its E-Bike+ column where it prints one. Per shock: psi_rule weight (FOX's start: weight in lb as psi) and rebound_by_psi (FOX's starting rebound by air pressure, lo inclusive). A lever can be on a fork or a shock. Per adjuster, tool: the key that turns it, when it is a hex socket and not a knob. Per lever, angles: where the lever points for each position, in degrees clockwise from 12 o'clock, when it turns around a cap. Per part, manuals: the maker's own pages; drawing: the picture that shows where its dials sit (fork, float, float-x or float-x2; leave it out when none fits). Per part, by_weight (RockShox): starting values as straight lines over rider weight in lb, by fork travel (travels), with what an e-bike adds to the pressure (ebike_psi) or to the weight (ebike_lbs). Per part, air_hue: the color of the air cap; per adjuster, hue: the color of the real dial (blue, red, black, black-red for black with a red rim, silver with a blue rim, gray, black-blue for black with a blue rim, gold). Lever hue: the color of the real lever, black when left out. sag psi_hi_long: a lower maximum pressure from a stroke of from_mm up.",
+ "note": "Forks and shocks Zuspen knows. Click counts are clicks out from fully closed (clockwise). Sources are in docs/PARTS.md. Per part: air_where (the valve), default (dials for a new setup), sizes (fork travel or shock stroke in mm it comes in; the first is the default). Per adjuster: name (as it is called in advice), max (null when not published). Fork chart rows: psi is FOX's standard column, psi_ebike its E-Bike+ column where it prints one. Per shock: psi_rule weight (FOX's start: weight in lb as psi) and rebound_by_psi (FOX's starting rebound by air pressure, lo inclusive). A lever can be on a fork or a shock. Per adjuster, tool: the key that turns it, when it is a hex socket and not a knob. Per lever, angles: where the lever points for each position, in degrees clockwise from 12 o'clock, when it turns around a cap. Per part, manuals: the maker's own pages; drawing: the picture that shows where its dials sit (fork, float, float-x or float-x2; leave it out when none fits). Per part, by_weight (RockShox): starting values as straight lines over rider weight in lb, by fork travel (travels), with what an e-bike adds to the pressure (ebike_psi) or to the weight (ebike_lbs). Per part, air_hue: the color of the air cap; per adjuster, hue: the color of the real dial (blue, red, black, black-red for black with a red rim, silver with a blue rim, gray, black-blue for black with a blue rim, gold). Lever hue: the color of the real lever, black when left out. sag psi_hi_long: a lower maximum pressure from a stroke of from_mm up. spacers: volume spacers or Bottomless Tokens by fork travel or shock stroke (mm): max, stock (the maker's factory count, forks only) and stock_ebike; values are whole numbers, shown divided by scale (10: tenths of a cubic inch); change is the step the advice uses; psi_hi: a lower maximum pressure from that many up; position: one token in numbered positions.",
  "forks": [
   {
    "id": "fox36-factory-gripx2",
@@ -204,7 +204,16 @@
      "url": "https://tech.ridefox.com/bike/owners-manuals/3164/fork--2027-36mm"
     }
    ],
-   "air_hue": "blue"
+   "air_hue": "blue",
+   "spacers": {
+    "name": "Volume spacers",
+    "one": "volume spacer",
+    "rows": [
+     {"mm": 140, "stock": 4, "max": 8},
+     {"mm": 150, "stock": 2, "stock_ebike": 4, "max": 7},
+     {"mm": 160, "stock": 1, "stock_ebike": 3, "max": 6}
+    ]
+   }
   },
   {
    "id": "fox36-performance-grip",
@@ -361,7 +370,16 @@
      "label": "FOX manual 2027",
      "url": "https://tech.ridefox.com/bike/owners-manuals/3164/fork--2027-36mm"
     }
-   ]
+   ],
+   "spacers": {
+    "name": "Volume spacers",
+    "one": "volume spacer",
+    "rows": [
+     {"mm": 140, "stock": 4, "max": 8},
+     {"mm": 150, "stock": 2, "stock_ebike": 4, "max": 7},
+     {"mm": 160, "stock": 1, "stock_ebike": 3, "max": 6}
+    ]
+   }
   },
   {
    "id": "fox-awlhd-rail",
@@ -386,10 +404,7 @@
      "SOFT",
      "FIRM"
     ],
-    "angles": [
-     145,
-     215
-    ]
+    "angles": [145, 215]
    },
    "adjusters": [
     {
@@ -485,10 +500,7 @@
      "lsr": 1
     }
    ],
-   "sizes": [
-    160,
-    150
-   ],
+   "sizes": [160, 150],
    "manuals": [
     {
      "label": "FOX manual 2025",
@@ -502,7 +514,17 @@
      "label": "FOX manual 2027",
      "url": "https://tech.ridefox.com/bike/owners-manuals/3168/fork--2027-awl-or-awl-sport-and-awl-hd-or-awl-hd-sport"
     }
-   ]
+   ],
+   "spacers": {
+    "name": "Volume spacers",
+    "one": "volume spacer",
+    "rows": [
+     {"mm": 130, "stock": 5, "max": 9},
+     {"mm": 140, "stock": 4, "max": 8},
+     {"mm": 150, "stock": 4, "max": 7},
+     {"mm": 160, "stock": 3, "max": 6}
+    ]
+   }
   },
   {
    "id": "fox34-performance-grip",
@@ -642,7 +664,16 @@
      "label": "FOX manual 2027",
      "url": "https://tech.ridefox.com/bike/owners-manuals/3162/fork--2027-32mm-34mm"
     }
-   ]
+   ],
+   "spacers": {
+    "name": "Volume spacers",
+    "one": "volume spacer",
+    "rows": [
+     {"mm": 120, "stock": 3, "max": 6},
+     {"mm": 130, "stock": 2, "max": 5},
+     {"mm": 140, "stock": 1, "max": 5}
+    ]
+   }
   },
   {
    "id": "fox34-rhythm-grip",
@@ -783,7 +814,17 @@
      "label": "FOX manual 2027",
      "url": "https://tech.ridefox.com/bike/owners-manuals/3162/fork--2027-32mm-34mm"
     }
-   ]
+   ],
+   "spacers": {
+    "name": "Volume spacers",
+    "one": "volume spacer",
+    "rows": [
+     {"mm": 120, "stock": 2, "max": 5},
+     {"mm": 130, "stock": 1, "max": 5},
+     {"mm": 140, "stock": 0, "max": 4},
+     {"mm": 150, "stock": 0, "max": 4}
+    ]
+   }
   },
   {
    "id": "fox34sl-gripsl",
@@ -923,7 +964,16 @@
      "label": "FOX manual 2027",
      "url": "https://tech.ridefox.com/bike/owners-manuals/3163/fork--2027-34sl"
     }
-   ]
+   ],
+   "spacers": {
+    "name": "Volume spacers",
+    "one": "volume spacer",
+    "rows": [
+     {"mm": 110, "stock": 3, "max": 5},
+     {"mm": 120, "stock": 2, "max": 5},
+     {"mm": 130, "stock": 1, "max": 4}
+    ]
+   }
   },
   {
    "id": "fox34sl-gripx-2026",
@@ -1075,7 +1125,16 @@
      "url": "https://tech.ridefox.com/bike/owners-manuals/3087/fork--2026-34sl"
     }
    ],
-   "air_hue": "blue"
+   "air_hue": "blue",
+   "spacers": {
+    "name": "Volume spacers",
+    "one": "volume spacer",
+    "rows": [
+     {"mm": 110, "stock": 3, "max": 5},
+     {"mm": 120, "stock": 2, "max": 5},
+     {"mm": 130, "stock": 1, "max": 4}
+    ]
+   }
   },
   {
    "id": "fox34sl-gripx-2027",
@@ -1227,7 +1286,16 @@
      "url": "https://tech.ridefox.com/bike/owners-manuals/3163/fork--2027-34sl"
     }
    ],
-   "air_hue": "blue"
+   "air_hue": "blue",
+   "spacers": {
+    "name": "Volume spacers",
+    "one": "volume spacer",
+    "rows": [
+     {"mm": 110, "stock": 3, "max": 5},
+     {"mm": 120, "stock": 2, "max": 5},
+     {"mm": 130, "stock": 1, "max": 4}
+    ]
+   }
   },
   {
    "id": "fox38-factory-gripx2-2026",
@@ -1423,7 +1491,17 @@
      "url": "https://tech.ridefox.com/bike/owners-manuals/3103/fork--2026-38mm"
     }
    ],
-   "air_hue": "blue"
+   "air_hue": "blue",
+   "spacers": {
+    "name": "Volume spacers",
+    "one": "volume spacer",
+    "rows": [
+     {"mm": 150, "stock": 4, "stock_ebike": 5, "max": 6},
+     {"mm": 160, "stock": 3, "stock_ebike": 4, "max": 6},
+     {"mm": 170, "stock": 2, "stock_ebike": 3, "max": 5},
+     {"mm": 180, "stock": 1, "stock_ebike": 2, "max": 4}
+    ]
+   }
   },
   {
    "id": "fox38-factory-gripx2-2027",
@@ -1602,7 +1680,17 @@
      "url": "https://tech.ridefox.com/bike/owners-manuals/3166/fork--2027-38mm"
     }
    ],
-   "air_hue": "blue"
+   "air_hue": "blue",
+   "spacers": {
+    "name": "Volume spacers",
+    "one": "volume spacer",
+    "rows": [
+     {"mm": 160, "stock": 2, "stock_ebike": 3, "max": 6},
+     {"mm": 170, "stock": 1, "stock_ebike": 2, "max": 5},
+     {"mm": 180, "stock": 1, "stock_ebike": 2, "max": 4}
+    ],
+    "note": "FOX fits 10 cc and 5 cc spacers in this fork. The count includes both sizes."
+   }
   },
   {
    "id": "fox40-factory-gripx2",
@@ -1769,10 +1857,7 @@
      "hsr": 2
     }
    ],
-   "sizes": [
-    203,
-    190
-   ],
+   "sizes": [203, 190],
    "manuals": [
     {
      "label": "FOX manual 2026",
@@ -1783,7 +1868,15 @@
      "url": "https://tech.ridefox.com/bike/owners-manuals/3167/fork--2027-40mm"
     }
    ],
-   "air_hue": "blue"
+   "air_hue": "blue",
+   "spacers": {
+    "name": "Volume spacers",
+    "one": "volume spacer",
+    "rows": [
+     {"mm": 190, "stock": 3, "max": 7},
+     {"mm": 203, "stock": 2, "max": 5}
+    ]
+   }
   },
   {
    "id": "fox40-grip",
@@ -1908,10 +2001,7 @@
      "lsr": 1
     }
    ],
-   "sizes": [
-    203,
-    190
-   ],
+   "sizes": [203, 190],
    "manuals": [
     {
      "label": "FOX manual 2026",
@@ -1921,7 +2011,15 @@
      "label": "FOX manual 2027",
      "url": "https://tech.ridefox.com/bike/owners-manuals/3167/fork--2027-40mm"
     }
-   ]
+   ],
+   "spacers": {
+    "name": "Volume spacers",
+    "one": "volume spacer",
+    "rows": [
+     {"mm": 190, "stock": 3, "max": 7},
+     {"mm": 203, "stock": 2, "max": 5}
+    ]
+   }
   },
   {
    "id": "mz-super-z",
@@ -1946,10 +2044,7 @@
      "OPEN",
      "FIRM"
     ],
-    "angles": [
-     145,
-     215
-    ]
+    "angles": [145, 215]
    },
    "adjusters": [
     {
@@ -2052,7 +2147,18 @@
     180,
     190
    ],
-   "manuals": []
+   "manuals": [],
+   "spacers": {
+    "name": "Volume spacers",
+    "one": "volume spacer",
+    "rows": [
+     {"mm": 150, "stock": 4, "max": 8},
+     {"mm": 160, "stock": 3, "max": 7},
+     {"mm": 170, "stock": 2, "max": 6},
+     {"mm": 180, "stock": 1, "max": 5},
+     {"mm": 190, "stock": 0, "max": 4}
+    ]
+   }
   },
   {
    "id": "mz-z1-rail",
@@ -2077,10 +2183,7 @@
      "OPEN",
      "FIRM"
     ],
-    "angles": [
-     145,
-     215
-    ]
+    "angles": [145, 215]
    },
    "adjusters": [
     {
@@ -2187,7 +2290,17 @@
      "label": "Marzocchi Z1 guide",
      "url": "https://tech.ridefox.com/img/help/page2836-KNVM/inline/605-00-256_RevB_DJ-Z1_TuningGuide.pdf"
     }
-   ]
+   ],
+   "spacers": {
+    "name": "Volume spacers",
+    "one": "volume spacer",
+    "rows": [
+     {"mm": 140, "stock": 4, "max": 8},
+     {"mm": 150, "stock": 3, "max": 7},
+     {"mm": 160, "stock": 2, "max": 7},
+     {"mm": 170, "stock": 1, "max": 6}
+    ]
+   }
   },
   {
    "id": "mz-z1-grip",
@@ -2212,10 +2325,7 @@
      "OPEN",
      "FIRM"
     ],
-    "angles": [
-     40,
-     140
-    ],
+    "angles": [40, 140],
     "hue": "gold"
    },
    "adjusters": [
@@ -2325,7 +2435,19 @@
      "label": "Marzocchi Z1 guide",
      "url": "https://tech.ridefox.com/img/help/page2836-KNVM/inline/605-00-256_RevB_DJ-Z1_TuningGuide.pdf"
     }
-   ]
+   ],
+   "spacers": {
+    "name": "Volume spacers",
+    "one": "volume spacer",
+    "rows": [
+     {"mm": 130, "stock": 5, "max": 8},
+     {"mm": 140, "stock": 4, "max": 8},
+     {"mm": 150, "stock": 3, "max": 7},
+     {"mm": 160, "stock": 2, "max": 7},
+     {"mm": 170, "stock": 1, "max": 6},
+     {"mm": 180, "stock": 1, "max": 5}
+    ]
+   }
   },
   {
    "id": "mz-z2",
@@ -2350,10 +2472,7 @@
      "OPEN",
      "FIRM"
     ],
-    "angles": [
-     145,
-     215
-    ]
+    "angles": [145, 215]
    },
    "adjusters": [
     {
@@ -2462,7 +2581,19 @@
      "label": "Marzocchi Z2 guide",
      "url": "https://tech.ridefox.com/img/help/page2836-KNVM/inline/605-00-237-%20RevA_Z2_TuningGuide.pdf"
     }
-   ]
+   ],
+   "spacers": {
+    "name": "Volume spacers",
+    "one": "volume spacer",
+    "rows": [
+     {"mm": 100, "stock": 4, "max": 6},
+     {"mm": 110, "stock": 3, "max": 6},
+     {"mm": 120, "stock": 2, "max": 5},
+     {"mm": 130, "stock": 1, "max": 5},
+     {"mm": 140, "stock": 0, "max": 4},
+     {"mm": 150, "stock": 0, "max": 4}
+    ]
+   }
   },
   {
    "id": "mz-z2-ebike",
@@ -2487,10 +2618,7 @@
      "OPEN",
      "FIRM"
     ],
-    "angles": [
-     145,
-     215
-    ]
+    "angles": [145, 215]
    },
    "adjusters": [
     {
@@ -2599,7 +2727,19 @@
      "label": "Marzocchi Z2 guide",
      "url": "https://tech.ridefox.com/img/help/page2836-KNVM/inline/605-00-237-%20RevA_Z2_TuningGuide.pdf"
     }
-   ]
+   ],
+   "spacers": {
+    "name": "Volume spacers",
+    "one": "volume spacer",
+    "rows": [
+     {"mm": 100, "stock": 6, "max": 6},
+     {"mm": 110, "stock": 5, "max": 6},
+     {"mm": 120, "stock": 4, "max": 5},
+     {"mm": 130, "stock": 4, "max": 5},
+     {"mm": 140, "stock": 3, "max": 4},
+     {"mm": 150, "stock": 2, "max": 4}
+    ]
+   }
   },
   {
    "id": "rs-zeb-rc2-2026",
@@ -2662,10 +2802,7 @@
    ],
    "by_weight": [
     {
-     "travels": [
-      150,
-      160
-     ],
+     "travels": [150, 160],
      "lines": {
       "psi": [
        [80, 29.4],
@@ -2679,10 +2816,7 @@
      "ebike_psi": 10
     },
     {
-     "travels": [
-      170,
-      180
-     ],
+     "travels": [170, 180],
      "lines": {
       "psi": [
        [80, 21.0],
@@ -2728,7 +2862,18 @@
      "label": "RockShox TrailHead",
      "url": "https://trailhead.rockshox.com/en/product/FS-ZEB-ULT-A3/tuning/setup"
     }
-   ]
+   ],
+   "spacers": {
+    "name": "Bottomless Tokens",
+    "one": "Bottomless Token",
+    "rows": [
+     {"mm": 150, "stock": 2, "max": 5},
+     {"mm": 160, "stock": 1, "max": 5},
+     {"mm": 170, "stock": 1, "max": 4},
+     {"mm": 180, "stock": 0, "max": 4},
+     {"mm": 190, "stock": 0, "max": 4}
+    ]
+   }
   },
   {
    "id": "rs-zeb-rc2-2027",
@@ -2903,7 +3048,17 @@
      "label": "RockShox TrailHead",
      "url": "https://trailhead.rockshox.com/en/product/FS-ZEB-ULT-B1/tuning/setup"
     }
-   ]
+   ],
+   "spacers": {
+    "name": "Bottomless Tokens",
+    "one": "Bottomless Token",
+    "rows": [
+     {"mm": 150, "stock": 1, "max": 5},
+     {"mm": 160, "stock": 1, "max": 4},
+     {"mm": 170, "stock": 0, "max": 4},
+     {"mm": 180, "stock": 0, "max": 3}
+    ]
+   }
   },
   {
    "id": "rs-zeb-select-2026",
@@ -2950,10 +3105,7 @@
    ],
    "by_weight": [
     {
-     "travels": [
-      150,
-      160
-     ],
+     "travels": [150, 160],
      "lines": {
       "psi": [
        [80, 29.4],
@@ -2967,10 +3119,7 @@
      "ebike_psi": 10
     },
     {
-     "travels": [
-      170,
-      180
-     ],
+     "travels": [170, 180],
      "lines": {
       "psi": [
        [80, 21.0],
@@ -3016,7 +3165,18 @@
      "label": "RockShox TrailHead",
      "url": "https://trailhead.rockshox.com/en/product/FS-ZEB-SEL-A2/tuning/setup"
     }
-   ]
+   ],
+   "spacers": {
+    "name": "Bottomless Tokens",
+    "one": "Bottomless Token",
+    "rows": [
+     {"mm": 150, "stock": 2, "max": 5},
+     {"mm": 160, "stock": 1, "max": 5},
+     {"mm": 170, "stock": 1, "max": 4},
+     {"mm": 180, "stock": 0, "max": 4},
+     {"mm": 190, "stock": 0, "max": 4}
+    ]
+   }
   },
   {
    "id": "rs-zeb-select-2027",
@@ -3174,7 +3334,17 @@
      "label": "RockShox TrailHead",
      "url": "https://trailhead.rockshox.com/en/product/FS-ZEB-SEL-B1/tuning/setup"
     }
-   ]
+   ],
+   "spacers": {
+    "name": "Bottomless Tokens",
+    "one": "Bottomless Token",
+    "rows": [
+     {"mm": 150, "stock": 1, "max": 5},
+     {"mm": 160, "stock": 1, "max": 4},
+     {"mm": 170, "stock": 0, "max": 4},
+     {"mm": 180, "stock": 0, "max": 3}
+    ]
+   }
   },
   {
    "id": "rs-zeb-base-2026",
@@ -3221,10 +3391,7 @@
    ],
    "by_weight": [
     {
-     "travels": [
-      150,
-      160
-     ],
+     "travels": [150, 160],
      "lines": {
       "psi": [
        [80, 29.4],
@@ -3238,10 +3405,7 @@
      "ebike_psi": 10
     },
     {
-     "travels": [
-      170,
-      180
-     ],
+     "travels": [170, 180],
      "lines": {
       "psi": [
        [80, 21.0],
@@ -3270,7 +3434,18 @@
      "label": "RockShox TrailHead",
      "url": "https://trailhead.rockshox.com/en/product/FS-ZEB-BSE-A2/tuning/setup"
     }
-   ]
+   ],
+   "spacers": {
+    "name": "Bottomless Tokens",
+    "one": "Bottomless Token",
+    "rows": [
+     {"mm": 150, "stock": 2, "max": 5},
+     {"mm": 160, "stock": 1, "max": 5},
+     {"mm": 170, "stock": 1, "max": 4},
+     {"mm": 180, "stock": 0, "max": 4},
+     {"mm": 190, "stock": 0, "max": 4}
+    ]
+   }
   },
   {
    "id": "rs-zeb-base-2027",
@@ -3317,10 +3492,7 @@
    ],
    "by_weight": [
     {
-     "travels": [
-      150,
-      160
-     ],
+     "travels": [150, 160],
      "lines": {
       "psi": [
        [80, 29.4],
@@ -3334,10 +3506,7 @@
      "ebike_psi": 10
     },
     {
-     "travels": [
-      170,
-      180
-     ],
+     "travels": [170, 180],
      "lines": {
       "psi": [
        [80, 21.0],
@@ -3366,7 +3535,17 @@
      "label": "RockShox TrailHead",
      "url": "https://trailhead.rockshox.com/en/product/FS-ZEB-BSE-A3/tuning/setup"
     }
-   ]
+   ],
+   "spacers": {
+    "name": "Bottomless Tokens",
+    "one": "Bottomless Token",
+    "rows": [
+     {"mm": 150, "stock": 2, "max": 5},
+     {"mm": 160, "stock": 1, "max": 5},
+     {"mm": 170, "stock": 1, "max": 4},
+     {"mm": 180, "stock": 0, "max": 4}
+    ]
+   }
   },
   {
    "id": "rs-lyrik-rc2-2026",
@@ -3445,10 +3624,7 @@
      "ebike_psi": 10
     },
     {
-     "travels": [
-      150,
-      160
-     ],
+     "travels": [150, 160],
      "lines": {
       "psi": [
        [80, 30.0],
@@ -3476,7 +3652,16 @@
      "label": "RockShox TrailHead",
      "url": "https://trailhead.rockshox.com/en/product/FS-LYRK-ULT-D2/tuning/setup"
     }
-   ]
+   ],
+   "spacers": {
+    "name": "Bottomless Tokens",
+    "one": "Bottomless Token",
+    "rows": [
+     {"mm": 140, "stock": 1, "max": 5},
+     {"mm": 150, "stock": 0, "max": 5},
+     {"mm": 160, "stock": 0, "max": 5}
+    ]
+   }
   },
   {
    "id": "rs-lyrik-rc2-2027",
@@ -3651,7 +3836,17 @@
      "label": "RockShox TrailHead",
      "url": "https://trailhead.rockshox.com/en/product/FS-LYRK-ULT-E1/tuning/setup"
     }
-   ]
+   ],
+   "spacers": {
+    "name": "Bottomless Tokens",
+    "one": "Bottomless Token",
+    "rows": [
+     {"mm": 140, "stock": 1, "max": 5},
+     {"mm": 150, "stock": 0, "max": 4},
+     {"mm": 160, "stock": 0, "max": 4},
+     {"mm": 170, "stock": 0, "max": 3}
+    ]
+   }
   },
   {
    "id": "rs-lyrik-select-2026",
@@ -3714,10 +3909,7 @@
      "ebike_psi": 10
     },
     {
-     "travels": [
-      150,
-      160
-     ],
+     "travels": [150, 160],
      "lines": {
       "psi": [
        [80, 30.0],
@@ -3745,7 +3937,16 @@
      "label": "RockShox TrailHead",
      "url": "https://trailhead.rockshox.com/en/product/FS-LYRK-SEL-D1/tuning/setup"
     }
-   ]
+   ],
+   "spacers": {
+    "name": "Bottomless Tokens",
+    "one": "Bottomless Token",
+    "rows": [
+     {"mm": 140, "stock": 1, "max": 5},
+     {"mm": 150, "stock": 0, "max": 5},
+     {"mm": 160, "stock": 0, "max": 5}
+    ]
+   }
   },
   {
    "id": "rs-lyrik-select-2027",
@@ -3903,7 +4104,17 @@
      "label": "RockShox TrailHead",
      "url": "https://trailhead.rockshox.com/en/product/FS-LYRK-SEL-E1/tuning/setup"
     }
-   ]
+   ],
+   "spacers": {
+    "name": "Bottomless Tokens",
+    "one": "Bottomless Token",
+    "rows": [
+     {"mm": 140, "stock": 1, "max": 5},
+     {"mm": 150, "stock": 0, "max": 4},
+     {"mm": 160, "stock": 0, "max": 4},
+     {"mm": 170, "stock": 0, "max": 3}
+    ]
+   }
   },
   {
    "id": "rs-lyrik-base-2026",
@@ -3966,10 +4177,7 @@
      "ebike_psi": 10
     },
     {
-     "travels": [
-      150,
-      160
-     ],
+     "travels": [150, 160],
      "lines": {
       "psi": [
        [80, 30.0],
@@ -3997,7 +4205,16 @@
      "label": "RockShox TrailHead",
      "url": "https://trailhead.rockshox.com/en/product/FS-LYRK-BSE-D1/tuning/setup"
     }
-   ]
+   ],
+   "spacers": {
+    "name": "Bottomless Tokens",
+    "one": "Bottomless Token",
+    "rows": [
+     {"mm": 140, "stock": 1, "max": 5},
+     {"mm": 150, "stock": 0, "max": 5},
+     {"mm": 160, "stock": 0, "max": 5}
+    ]
+   }
   },
   {
    "id": "rs-lyrik-base-2027",
@@ -4106,7 +4323,16 @@
      "label": "RockShox TrailHead",
      "url": "https://trailhead.rockshox.com/en/product/FS-LYRK-BSE-D2/tuning/setup"
     }
-   ]
+   ],
+   "spacers": {
+    "name": "Bottomless Tokens",
+    "one": "Bottomless Token",
+    "rows": [
+     {"mm": 140, "stock": 1, "max": 5},
+     {"mm": 150, "stock": 0, "max": 5},
+     {"mm": 160, "stock": 0, "max": 5}
+    ]
+   }
   },
   {
    "id": "rs-pike-rc2-2024",
@@ -4185,10 +4411,7 @@
      "ebike_psi": 10
     },
     {
-     "travels": [
-      130,
-      140
-     ],
+     "travels": [130, 140],
      "lines": {
       "psi": [
        [80, 25.0],
@@ -4216,7 +4439,16 @@
      "label": "RockShox TrailHead",
      "url": "https://trailhead.rockshox.com/en/product/FS-PIKE-ULT-C1/tuning/setup"
     }
-   ]
+   ],
+   "spacers": {
+    "name": "Bottomless Tokens",
+    "one": "Bottomless Token",
+    "rows": [
+     {"mm": 120, "stock": 1, "max": 6},
+     {"mm": 130, "stock": 0, "max": 6},
+     {"mm": 140, "stock": 0, "max": 5}
+    ]
+   }
   },
   {
    "id": "rs-pike-rc2-2027",
@@ -4295,10 +4527,7 @@
      "ebike_psi": 10
     },
     {
-     "travels": [
-      130,
-      140
-     ],
+     "travels": [130, 140],
      "lines": {
       "psi": [
        [80, 30.0],
@@ -4326,7 +4555,16 @@
      "label": "RockShox TrailHead",
      "url": "https://trailhead.rockshox.com/en/product/FS-PIKE-ULT-C2/tuning/setup"
     }
-   ]
+   ],
+   "spacers": {
+    "name": "Bottomless Tokens",
+    "one": "Bottomless Token",
+    "rows": [
+     {"mm": 120, "stock": 1, "max": 6},
+     {"mm": 130, "stock": 0, "max": 6},
+     {"mm": 140, "stock": 0, "max": 5}
+    ]
+   }
   },
   {
    "id": "rs-pike-select",
@@ -4389,10 +4627,7 @@
      "ebike_psi": 10
     },
     {
-     "travels": [
-      130,
-      140
-     ],
+     "travels": [130, 140],
      "lines": {
       "psi": [
        [80, 30.0],
@@ -4420,7 +4655,16 @@
      "label": "RockShox TrailHead",
      "url": "https://trailhead.rockshox.com/en/product/FS-PIKE-SEL-C1/tuning/setup"
     }
-   ]
+   ],
+   "spacers": {
+    "name": "Bottomless Tokens",
+    "one": "Bottomless Token",
+    "rows": [
+     {"mm": 120, "stock": 1, "max": 6},
+     {"mm": 130, "stock": 0, "max": 6},
+     {"mm": 140, "stock": 0, "max": 5}
+    ]
+   }
   },
   {
    "id": "rs-pike-base",
@@ -4483,10 +4727,7 @@
      "ebike_psi": 10
     },
     {
-     "travels": [
-      130,
-      140
-     ],
+     "travels": [130, 140],
      "lines": {
       "psi": [
        [80, 30.0],
@@ -4514,7 +4755,16 @@
      "label": "RockShox TrailHead",
      "url": "https://trailhead.rockshox.com/en/product/FS-PIKE-BSE-C1/tuning/setup"
     }
-   ]
+   ],
+   "spacers": {
+    "name": "Bottomless Tokens",
+    "one": "Bottomless Token",
+    "rows": [
+     {"mm": 120, "stock": 1, "max": 6},
+     {"mm": 130, "stock": 0, "max": 6},
+     {"mm": 140, "stock": 0, "max": 5}
+    ]
+   }
   },
   {
    "id": "rs-psylo-gold",
@@ -4607,7 +4857,17 @@
      "label": "RockShox TrailHead",
      "url": "https://trailhead.rockshox.com/en/product/FS-PSYL-GRC-A1/tuning/setup"
     }
-   ]
+   ],
+   "spacers": {
+    "name": "Bottomless Tokens",
+    "one": "Bottomless Token",
+    "rows": [
+     {"mm": 130, "stock": 0, "max": 2},
+     {"mm": 140, "stock": 0, "max": 2},
+     {"mm": 150, "stock": 0, "max": 2},
+     {"mm": 160, "stock": 0, "max": 2}
+    ]
+   }
   },
   {
    "id": "rs-psylo-silver",
@@ -4703,7 +4963,17 @@
      "label": "RockShox TrailHead",
      "url": "https://trailhead.rockshox.com/en/product/FS-PSYL-SRC-A1/tuning/setup"
     }
-   ]
+   ],
+   "spacers": {
+    "name": "Bottomless Tokens",
+    "one": "Bottomless Token",
+    "rows": [
+     {"mm": 130, "stock": 1, "max": 2},
+     {"mm": 140, "stock": 1, "max": 2},
+     {"mm": 150, "stock": 1, "max": 2},
+     {"mm": 160, "stock": 1, "max": 2}
+    ]
+   }
   },
   {
    "id": "rs-domain-gold",
@@ -4796,7 +5066,17 @@
      "label": "RockShox TrailHead",
      "url": "https://trailhead.rockshox.com/en/product/FS-DOMN-GRC-C1/tuning/setup"
     }
-   ]
+   ],
+   "spacers": {
+    "name": "Bottomless Tokens",
+    "one": "Bottomless Token",
+    "rows": [
+     {"mm": 150, "stock": 2, "max": 3},
+     {"mm": 160, "stock": 2, "max": 3},
+     {"mm": 170, "stock": 1, "max": 3},
+     {"mm": 180, "stock": 0, "max": 3}
+    ]
+   }
   }
  ],
  "shocks": [
@@ -4825,9 +5105,6 @@
    },
    "default": {
     "lsc": 5
-   },
-   "tips": {
-    "bottoming": "For the Float X, add a 0.2 or 0.4 in³ volume spacer to the EVOL air sleeve."
    },
    "adjusters": [
     {
@@ -4934,7 +5211,30 @@
      "label": "FOX manual 2027",
      "url": "https://tech.ridefox.com/bike/owners-manuals/3173/shock--2027-float-sl-and-float-x"
     }
-   ]
+   ],
+   "spacers": {
+    "name": "Volume spacer",
+    "one": "volume spacer",
+    "unit": "in³",
+    "scale": 10,
+    "change": 2,
+    "rows": [
+     {"mm": 45, "max": 11},
+     {"mm": 47.5, "max": 11},
+     {"mm": 50, "max": 11},
+     {"mm": 52.5, "max": 11},
+     {"mm": 55, "max": 10},
+     {"mm": 57.5, "max": 10},
+     {"mm": 60, "max": 10},
+     {"mm": 62.5, "max": 9},
+     {"mm": 65, "max": 8},
+     {"mm": 67.5, "max": 8},
+     {"mm": 70, "max": 7},
+     {"mm": 72.5, "max": 6},
+     {"mm": 75, "max": 5}
+    ],
+    "note": "The maximum is for a shock with a bottom-out bumper inside. FOX allows up to 0.2 in³ more without one."
+   }
   },
   {
    "id": "fox-floatx-performance",
@@ -5051,7 +5351,30 @@
      "label": "FOX manual 2027",
      "url": "https://tech.ridefox.com/bike/owners-manuals/3173/shock--2027-float-sl-and-float-x"
     }
-   ]
+   ],
+   "spacers": {
+    "name": "Volume spacer",
+    "one": "volume spacer",
+    "unit": "in³",
+    "scale": 10,
+    "change": 2,
+    "rows": [
+     {"mm": 45, "max": 11},
+     {"mm": 47.5, "max": 11},
+     {"mm": 50, "max": 11},
+     {"mm": 52.5, "max": 11},
+     {"mm": 55, "max": 10},
+     {"mm": 57.5, "max": 10},
+     {"mm": 60, "max": 10},
+     {"mm": 62.5, "max": 9},
+     {"mm": 65, "max": 8},
+     {"mm": 67.5, "max": 8},
+     {"mm": 70, "max": 7},
+     {"mm": 72.5, "max": 6},
+     {"mm": 75, "max": 5}
+    ],
+    "note": "The maximum is for a shock with a bottom-out bumper inside. FOX allows up to 0.2 in³ more without one."
+   }
   },
   {
    "id": "fox-float-performance",
@@ -5168,7 +5491,29 @@
      "label": "FOX manual 2027",
      "url": "https://tech.ridefox.com/bike/owners-manuals/3172/shock--2027-float"
     }
-   ]
+   ],
+   "spacers": {
+    "name": "Volume spacer",
+    "one": "volume spacer",
+    "unit": "in³",
+    "scale": 10,
+    "change": 2,
+    "rows": [
+     {"mm": 37.5, "max": 9},
+     {"mm": 40, "max": 9},
+     {"mm": 42.5, "max": 9},
+     {"mm": 45, "max": 9},
+     {"mm": 47.5, "max": 9},
+     {"mm": 50, "max": 9},
+     {"mm": 52.5, "max": 9},
+     {"mm": 55, "max": 9},
+     {"mm": 57.5, "max": 9},
+     {"mm": 60, "max": 9},
+     {"mm": 62.5, "max": 8},
+     {"mm": 65, "max": 7}
+    ],
+    "note": "The maximum is for the 2024 and later Float."
+   }
   },
   {
    "id": "fox-float-rhythm",
@@ -5212,7 +5557,29 @@
     65,
     70,
     75
-   ]
+   ],
+   "spacers": {
+    "name": "Volume spacer",
+    "one": "volume spacer",
+    "unit": "in³",
+    "scale": 10,
+    "change": 2,
+    "rows": [
+     {"mm": 37.5, "max": 9},
+     {"mm": 40, "max": 9},
+     {"mm": 42.5, "max": 9},
+     {"mm": 45, "max": 9},
+     {"mm": 47.5, "max": 9},
+     {"mm": 50, "max": 9},
+     {"mm": 52.5, "max": 9},
+     {"mm": 55, "max": 9},
+     {"mm": 57.5, "max": 9},
+     {"mm": 60, "max": 9},
+     {"mm": 62.5, "max": 8},
+     {"mm": 65, "max": 7}
+    ],
+    "note": "The maximum is for the 2024 and later Float."
+   }
   },
   {
    "id": "fox-floatx2-2026",
@@ -5399,7 +5766,27 @@
      "label": "FOX manual 2027",
      "url": "https://tech.ridefox.com/bike/owners-manuals/3183/shock--2027-float-x2"
     }
-   ]
+   ],
+   "spacers": {
+    "name": "Volume spacers",
+    "one": "volume spacer",
+    "unit": "cc",
+    "change": 2,
+    "rows": [
+     {"mm": 47.5, "max": 16},
+     {"mm": 50, "max": 16},
+     {"mm": 52.5, "max": 16},
+     {"mm": 55, "max": 16},
+     {"mm": 57.5, "max": 16},
+     {"mm": 60, "max": 16},
+     {"mm": 62.5, "max": 16},
+     {"mm": 65, "max": 16},
+     {"mm": 67.5, "max": 20},
+     {"mm": 70, "max": 20},
+     {"mm": 72.5, "max": 20},
+     {"mm": 75, "max": 20}
+    ]
+   }
   },
   {
    "id": "mz-bomber-air",
@@ -5508,7 +5895,30 @@
      "label": "Marzocchi Bomber Air guide",
      "url": "https://tech.ridefox.com/img/help/page2836-KNVM/inline/605-00-269_REV_A%202022%20Marzocchi%20Bomber%20Air%20Shock%20Owners%20Guide%20Rev%20A_FINAL.pdf"
     }
-   ]
+   ],
+   "spacers": {
+    "name": "Volume spacer",
+    "one": "volume spacer",
+    "unit": "in³",
+    "scale": 10,
+    "change": 2,
+    "rows": [
+     {"mm": 45, "max": 11},
+     {"mm": 47.5, "max": 11},
+     {"mm": 50, "max": 11},
+     {"mm": 52.5, "max": 11},
+     {"mm": 55, "max": 10},
+     {"mm": 57.5, "max": 10},
+     {"mm": 60, "max": 10},
+     {"mm": 62.5, "max": 9},
+     {"mm": 65, "max": 8},
+     {"mm": 67.5, "max": 8},
+     {"mm": 70, "max": 7},
+     {"mm": 72.5, "max": 6},
+     {"mm": 75, "max": 5}
+    ],
+    "note": "The maximum is for a shock with a bottom-out bumper inside. Marzocchi allows up to 0.2 in³ more without one."
+   }
   },
   {
    "id": "rs-superdeluxe-rc2t-2026",
@@ -5532,9 +5942,6 @@
      "OPEN",
      "PEDAL"
     ]
-   },
-   "tips": {
-    "bottoming": "For the Super Deluxe, add a Bottomless Token to the air can."
    },
    "adjusters": [
     {
@@ -5613,7 +6020,25 @@
      "label": "RockShox TrailHead",
      "url": "https://trailhead.rockshox.com/en/product/RS-SDLX-ULT-C2/tuning/setup"
     }
-   ]
+   ],
+   "spacers": {
+    "name": "Bottomless Tokens",
+    "one": "Bottomless Token",
+    "rows": [
+     {"mm": 37.5, "max": 4},
+     {"mm": 40, "max": 4},
+     {"mm": 42.5, "max": 4},
+     {"mm": 45, "max": 4},
+     {"mm": 47.5, "max": 4},
+     {"mm": 50, "max": 4},
+     {"mm": 52.5, "max": 4},
+     {"mm": 55, "max": 4},
+     {"mm": 57.5, "max": 4},
+     {"mm": 60, "max": 4},
+     {"mm": 62.5, "max": 4},
+     {"mm": 65, "max": 4}
+    ]
+   }
   },
   {
    "id": "rs-superdeluxe-rc2t-2027",
@@ -5637,9 +6062,6 @@
      "OPEN",
      "PEDAL"
     ]
-   },
-   "tips": {
-    "bottoming": "For the Super Deluxe, add a Bottomless Token to the air can."
    },
    "adjusters": [
     {
@@ -5718,7 +6140,27 @@
      "label": "RockShox TrailHead",
      "url": "https://trailhead.rockshox.com/en/product/RS-SDLX-ULT-D1/tuning/setup"
     }
-   ]
+   ],
+   "spacers": {
+    "name": "Token position",
+    "one": "token position",
+    "position": true,
+    "rows": [
+     {"mm": 37.5, "max": 4},
+     {"mm": 40, "max": 4},
+     {"mm": 42.5, "max": 4},
+     {"mm": 45, "max": 4},
+     {"mm": 47.5, "max": 5},
+     {"mm": 50, "max": 5},
+     {"mm": 52.5, "max": 5},
+     {"mm": 55, "max": 5},
+     {"mm": 57.5, "max": 6},
+     {"mm": 60, "max": 6},
+     {"mm": 62.5, "max": 6},
+     {"mm": 65, "max": 6}
+    ],
+    "note": "The 2027 air can has one O-ring token that sits in one of several numbered positions."
+   }
   },
   {
    "id": "rs-superdeluxe-select-rct-2026",
@@ -5742,9 +6184,6 @@
      "OPEN",
      "PEDAL"
     ]
-   },
-   "tips": {
-    "bottoming": "For the Super Deluxe, add a Bottomless Token to the air can."
    },
    "adjusters": [
     {
@@ -5806,7 +6245,25 @@
      "label": "RockShox TrailHead",
      "url": "https://trailhead.rockshox.com/en/product/RS-SDLX-SELP-C2/tuning/setup"
     }
-   ]
+   ],
+   "spacers": {
+    "name": "Bottomless Tokens",
+    "one": "Bottomless Token",
+    "rows": [
+     {"mm": 37.5, "max": 4},
+     {"mm": 40, "max": 4},
+     {"mm": 42.5, "max": 4},
+     {"mm": 45, "max": 4},
+     {"mm": 47.5, "max": 4},
+     {"mm": 50, "max": 4},
+     {"mm": 52.5, "max": 4},
+     {"mm": 55, "max": 4},
+     {"mm": 57.5, "max": 4},
+     {"mm": 60, "max": 4},
+     {"mm": 62.5, "max": 4},
+     {"mm": 65, "max": 4}
+    ]
+   }
   },
   {
    "id": "rs-superdeluxe-select-rct-2027",
@@ -5830,9 +6287,6 @@
      "OPEN",
      "FIRM"
     ]
-   },
-   "tips": {
-    "bottoming": "For the Super Deluxe, add a Bottomless Token to the air can."
    },
    "adjusters": [
     {
@@ -5894,7 +6348,27 @@
      "label": "RockShox TrailHead",
      "url": "https://trailhead.rockshox.com/en/product/RS-SDLX-SELP-D1/tuning/setup"
     }
-   ]
+   ],
+   "spacers": {
+    "name": "Token position",
+    "one": "token position",
+    "position": true,
+    "rows": [
+     {"mm": 37.5, "max": 4},
+     {"mm": 40, "max": 4},
+     {"mm": 42.5, "max": 4},
+     {"mm": 45, "max": 4},
+     {"mm": 47.5, "max": 5},
+     {"mm": 50, "max": 5},
+     {"mm": 52.5, "max": 5},
+     {"mm": 55, "max": 5},
+     {"mm": 57.5, "max": 6},
+     {"mm": 60, "max": 6},
+     {"mm": 62.5, "max": 6},
+     {"mm": 65, "max": 6}
+    ],
+    "note": "The 2027 air can has one O-ring token that sits in one of several numbered positions."
+   }
   },
   {
    "id": "rs-superdeluxe-rt-2026",
@@ -5918,9 +6392,6 @@
      "OPEN",
      "PEDAL"
     ]
-   },
-   "tips": {
-    "bottoming": "For the Super Deluxe, add a Bottomless Token to the air can."
    },
    "adjusters": [
     {
@@ -5970,7 +6441,25 @@
      "label": "RockShox TrailHead",
      "url": "https://trailhead.rockshox.com/en/product/RS-SDLX-SEL-C2/tuning/setup"
     }
-   ]
+   ],
+   "spacers": {
+    "name": "Bottomless Tokens",
+    "one": "Bottomless Token",
+    "rows": [
+     {"mm": 37.5, "max": 4},
+     {"mm": 40, "max": 4},
+     {"mm": 42.5, "max": 4},
+     {"mm": 45, "max": 4},
+     {"mm": 47.5, "max": 4},
+     {"mm": 50, "max": 4},
+     {"mm": 52.5, "max": 4},
+     {"mm": 55, "max": 4},
+     {"mm": 57.5, "max": 4},
+     {"mm": 60, "max": 4},
+     {"mm": 62.5, "max": 4},
+     {"mm": 65, "max": 4}
+    ]
+   }
   },
   {
    "id": "rs-superdeluxe-rt-2027",
@@ -5994,9 +6483,6 @@
      "OPEN",
      "FIRM"
     ]
-   },
-   "tips": {
-    "bottoming": "For the Super Deluxe, add a Bottomless Token to the air can."
    },
    "adjusters": [
     {
@@ -6046,7 +6532,27 @@
      "label": "RockShox TrailHead",
      "url": "https://trailhead.rockshox.com/en/product/RS-SDLX-SEL-D1/tuning/setup"
     }
-   ]
+   ],
+   "spacers": {
+    "name": "Token position",
+    "one": "token position",
+    "position": true,
+    "rows": [
+     {"mm": 37.5, "max": 4},
+     {"mm": 40, "max": 4},
+     {"mm": 42.5, "max": 4},
+     {"mm": 45, "max": 4},
+     {"mm": 47.5, "max": 5},
+     {"mm": 50, "max": 5},
+     {"mm": 52.5, "max": 5},
+     {"mm": 55, "max": 5},
+     {"mm": 57.5, "max": 6},
+     {"mm": 60, "max": 6},
+     {"mm": 62.5, "max": 6},
+     {"mm": 65, "max": 6}
+    ],
+    "note": "The 2027 air can has one O-ring token that sits in one of several numbered positions."
+   }
   },
   {
    "id": "rs-superdeluxe-base-2026",
@@ -6064,9 +6570,6 @@
     "how": "Slide the O-ring to the air-can seal, sit in riding position for a few seconds, step off gently. Measure seal to O-ring."
    },
    "psi_rule": "weight",
-   "tips": {
-    "bottoming": "For the Super Deluxe, add a Bottomless Token to the air can."
-   },
    "adjusters": [
     {
      "id": "lsr",
@@ -6115,7 +6618,25 @@
      "label": "RockShox TrailHead",
      "url": "https://trailhead.rockshox.com/en/product/RS-SDLX-BSE-C2/tuning/setup"
     }
-   ]
+   ],
+   "spacers": {
+    "name": "Bottomless Tokens",
+    "one": "Bottomless Token",
+    "rows": [
+     {"mm": 37.5, "max": 4},
+     {"mm": 40, "max": 4},
+     {"mm": 42.5, "max": 4},
+     {"mm": 45, "max": 4},
+     {"mm": 47.5, "max": 4},
+     {"mm": 50, "max": 4},
+     {"mm": 52.5, "max": 4},
+     {"mm": 55, "max": 4},
+     {"mm": 57.5, "max": 4},
+     {"mm": 60, "max": 4},
+     {"mm": 62.5, "max": 4},
+     {"mm": 65, "max": 4}
+    ]
+   }
   },
   {
    "id": "rs-superdeluxe-base-2027",
@@ -6133,9 +6654,6 @@
     "how": "Slide the O-ring to the air-can seal, sit in riding position for a few seconds, step off gently. Measure seal to O-ring."
    },
    "psi_rule": "weight",
-   "tips": {
-    "bottoming": "For the Super Deluxe, add a Bottomless Token to the air can."
-   },
    "adjusters": [
     {
      "id": "lsr",
@@ -6184,7 +6702,27 @@
      "label": "RockShox TrailHead",
      "url": "https://trailhead.rockshox.com/en/product/RS-SDLX-BSE-D1/tuning/setup"
     }
-   ]
+   ],
+   "spacers": {
+    "name": "Token position",
+    "one": "token position",
+    "position": true,
+    "rows": [
+     {"mm": 37.5, "max": 4},
+     {"mm": 40, "max": 4},
+     {"mm": 42.5, "max": 4},
+     {"mm": 45, "max": 4},
+     {"mm": 47.5, "max": 5},
+     {"mm": 50, "max": 5},
+     {"mm": 52.5, "max": 5},
+     {"mm": 55, "max": 5},
+     {"mm": 57.5, "max": 6},
+     {"mm": 60, "max": 6},
+     {"mm": 62.5, "max": 6},
+     {"mm": 65, "max": 6}
+    ],
+    "note": "The 2027 air can has one O-ring token that sits in one of several numbered positions."
+   }
   },
   {
    "id": "rs-vivid-rc2t",
@@ -6212,9 +6750,6 @@
      "OPEN",
      "PEDAL"
     ]
-   },
-   "tips": {
-    "bottoming": "For the Vivid, add a Bottomless Token to the air can."
    },
    "adjusters": [
     {
@@ -6288,7 +6823,7 @@
     72.5,
     75
    ],
-   "note": "The bottom-out adjuster is not in the app. RockShox's maximum pressure is 300 psi with 5 or 6 Bottomless Tokens.",
+   "note": "The bottom-out adjuster is not in the app.",
    "manuals": [
     {
      "label": "RockShox manual",
@@ -6298,7 +6833,33 @@
      "label": "RockShox TrailHead",
      "url": "https://trailhead.rockshox.com/en/product/RS-VIVD-ULT-D1/tuning/setup"
     }
-   ]
+   ],
+   "spacers": {
+    "name": "Bottomless Tokens",
+    "one": "Bottomless Token",
+    "rows": [
+     {"mm": 37.5, "max": 4},
+     {"mm": 40, "max": 4},
+     {"mm": 42.5, "max": 4},
+     {"mm": 45, "max": 4},
+     {"mm": 47.5, "max": 6},
+     {"mm": 50, "max": 6},
+     {"mm": 52.5, "max": 6},
+     {"mm": 55, "max": 6},
+     {"mm": 57.5, "max": 6},
+     {"mm": 60, "max": 6},
+     {"mm": 62.5, "max": 6},
+     {"mm": 65, "max": 6},
+     {"mm": 67.5, "max": 4},
+     {"mm": 70, "max": 4},
+     {"mm": 72.5, "max": 4},
+     {"mm": 75, "max": 4}
+    ],
+    "psi_hi": {
+     "from": 5,
+     "psi": 300
+    }
+   }
   },
   {
    "id": "rs-vivid-select-rct",
@@ -6326,9 +6887,6 @@
      "OPEN",
      "FIRM"
     ]
-   },
-   "tips": {
-    "bottoming": "For the Vivid, add a Bottomless Token to the air can."
    },
    "adjusters": [
     {
@@ -6395,7 +6953,33 @@
      "url": "https://trailhead.rockshox.com/en/product/RS-VIVD-SELP-D1/tuning/setup"
     }
    ],
-   "note": "The bottom-out adjuster is not in the app. RockShox's maximum pressure is 300 psi with 5 or 6 Bottomless Tokens."
+   "note": "The bottom-out adjuster is not in the app.",
+   "spacers": {
+    "name": "Bottomless Tokens",
+    "one": "Bottomless Token",
+    "rows": [
+     {"mm": 37.5, "max": 4},
+     {"mm": 40, "max": 4},
+     {"mm": 42.5, "max": 4},
+     {"mm": 45, "max": 4},
+     {"mm": 47.5, "max": 6},
+     {"mm": 50, "max": 6},
+     {"mm": 52.5, "max": 6},
+     {"mm": 55, "max": 6},
+     {"mm": 57.5, "max": 6},
+     {"mm": 60, "max": 6},
+     {"mm": 62.5, "max": 6},
+     {"mm": 65, "max": 6},
+     {"mm": 67.5, "max": 4},
+     {"mm": 70, "max": 4},
+     {"mm": 72.5, "max": 4},
+     {"mm": 75, "max": 4}
+    ],
+    "psi_hi": {
+     "from": 5,
+     "psi": 300
+    }
+   }
   },
   {
    "id": "rs-vivid-select-rt",
@@ -6423,9 +7007,6 @@
      "OPEN",
      "FIRM"
     ]
-   },
-   "tips": {
-    "bottoming": "For the Vivid, add a Bottomless Token to the air can."
    },
    "adjusters": [
     {
@@ -6480,7 +7061,32 @@
      "url": "https://trailhead.rockshox.com/en/product/RS-VIVD-SEL-D1/tuning/setup"
     }
    ],
-   "note": "RockShox's maximum pressure is 300 psi with 5 or 6 Bottomless Tokens."
+   "spacers": {
+    "name": "Bottomless Tokens",
+    "one": "Bottomless Token",
+    "rows": [
+     {"mm": 37.5, "max": 4},
+     {"mm": 40, "max": 4},
+     {"mm": 42.5, "max": 4},
+     {"mm": 45, "max": 4},
+     {"mm": 47.5, "max": 6},
+     {"mm": 50, "max": 6},
+     {"mm": 52.5, "max": 6},
+     {"mm": 55, "max": 6},
+     {"mm": 57.5, "max": 6},
+     {"mm": 60, "max": 6},
+     {"mm": 62.5, "max": 6},
+     {"mm": 65, "max": 6},
+     {"mm": 67.5, "max": 4},
+     {"mm": 70, "max": 4},
+     {"mm": 72.5, "max": 4},
+     {"mm": 75, "max": 4}
+    ],
+    "psi_hi": {
+     "from": 5,
+     "psi": 300
+    }
+   }
   },
   {
    "id": "rs-vivid-base",
@@ -6502,9 +7108,6 @@
     }
    },
    "psi_rule": "weight",
-   "tips": {
-    "bottoming": "For the Vivid, add a Bottomless Token to the air can."
-   },
    "adjusters": [
     {
      "id": "lsr",
@@ -6558,7 +7161,32 @@
      "url": "https://trailhead.rockshox.com/en/product/RS-VIVD-BSE-D1/tuning/setup"
     }
    ],
-   "note": "RockShox's maximum pressure is 300 psi with 5 or 6 Bottomless Tokens."
+   "spacers": {
+    "name": "Bottomless Tokens",
+    "one": "Bottomless Token",
+    "rows": [
+     {"mm": 37.5, "max": 4},
+     {"mm": 40, "max": 4},
+     {"mm": 42.5, "max": 4},
+     {"mm": 45, "max": 4},
+     {"mm": 47.5, "max": 6},
+     {"mm": 50, "max": 6},
+     {"mm": 52.5, "max": 6},
+     {"mm": 55, "max": 6},
+     {"mm": 57.5, "max": 6},
+     {"mm": 60, "max": 6},
+     {"mm": 62.5, "max": 6},
+     {"mm": 65, "max": 6},
+     {"mm": 67.5, "max": 4},
+     {"mm": 70, "max": 4},
+     {"mm": 72.5, "max": 4},
+     {"mm": 75, "max": 4}
+    ],
+    "psi_hi": {
+     "from": 5,
+     "psi": 300
+    }
+   }
   },
   {
    "id": "rs-deluxe-rt",
@@ -6582,9 +7210,6 @@
      "OPEN",
      "PEDAL"
     ]
-   },
-   "tips": {
-    "bottoming": "For the Deluxe, add a Bottomless Token to the air can."
    },
    "adjusters": [
     {
@@ -6623,7 +7248,25 @@
      "label": "RockShox TrailHead",
      "url": "https://trailhead.rockshox.com/en/product/RS-DLX-SELP-C2/tuning/setup"
     }
-   ]
+   ],
+   "spacers": {
+    "name": "Bottomless Tokens",
+    "one": "Bottomless Token",
+    "rows": [
+     {"mm": 37.5, "max": 4},
+     {"mm": 40, "max": 4},
+     {"mm": 42.5, "max": 4},
+     {"mm": 45, "max": 4},
+     {"mm": 47.5, "max": 4},
+     {"mm": 50, "max": 4},
+     {"mm": 52.5, "max": 4},
+     {"mm": 55, "max": 4},
+     {"mm": 57.5, "max": 4},
+     {"mm": 60, "max": 4},
+     {"mm": 62.5, "max": 4},
+     {"mm": 65, "max": 4}
+    ]
+   }
   },
   {
    "id": "rs-deluxe-r",
@@ -6641,9 +7284,6 @@
     "how": "Slide the O-ring to the air-can seal, sit in riding position for a few seconds, step off gently. Measure seal to O-ring."
    },
    "psi_rule": "weight",
-   "tips": {
-    "bottoming": "For the Deluxe, add a Bottomless Token to the air can."
-   },
    "adjusters": [
     {
      "id": "lsr",
@@ -6681,7 +7321,25 @@
      "label": "RockShox TrailHead",
      "url": "https://trailhead.rockshox.com/en/product/RS-DLX-SEL-C2/tuning/setup"
     }
-   ]
+   ],
+   "spacers": {
+    "name": "Bottomless Tokens",
+    "one": "Bottomless Token",
+    "rows": [
+     {"mm": 37.5, "max": 4},
+     {"mm": 40, "max": 4},
+     {"mm": 42.5, "max": 4},
+     {"mm": 45, "max": 4},
+     {"mm": 47.5, "max": 4},
+     {"mm": 50, "max": 4},
+     {"mm": 52.5, "max": 4},
+     {"mm": 55, "max": 4},
+     {"mm": 57.5, "max": 4},
+     {"mm": 60, "max": 4},
+     {"mm": 62.5, "max": 4},
+     {"mm": 65, "max": 4}
+    ]
+   }
   }
  ]
 }

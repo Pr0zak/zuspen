@@ -71,6 +71,9 @@ data class Setup(
     val forkLever: String? = null,
     /** An e-bike: starting fork pressure from the maker's e-bike column. */
     val ebike: Boolean = false,
+    /** Volume spacers or tokens fitted, as [Spacers] counts them; [UNSET] when not known. */
+    val forkSpacers: Int = UNSET,
+    val shockSpacers: Int = UNSET,
 ) {
     fun lever(fork: Boolean): String? = if (fork) forkLever else lever
     fun withLever(fork: Boolean, v: String): Setup = if (fork) copy(forkLever = v) else copy(lever = v)
@@ -81,6 +84,7 @@ data class Setup(
     /** The value as shown: "—" while unset. */
     fun shown(a: Adj): String = clicksText(get(a))
     fun psi(fork: Boolean): Int = if (fork) forkPsi else shockPsi
+    fun spacers(fork: Boolean): Int = if (fork) forkSpacers else shockSpacers
 
     /** [a] set to [v], kept between 0 and the adjuster's clicks (or 99 when the maker does not say). */
     fun with(a: Adj, v: Int): Setup = copy(clicks = clicks + (a.key to v.coerceIn(0, a.max ?: 99)))
@@ -94,13 +98,30 @@ data class Setup(
     }
 
     fun withPsi(kit: Kit, fork: Boolean, v: Int): Setup {
-        val s = kit.part(fork).sag
-        val x = v.coerceIn(s.psiLo, s.maxPsi)
+        val part = kit.part(fork)
+        val x = v.coerceIn(part.sag.psiLo, part.maxPsi(spacers(fork)))
         return if (fork) copy(forkPsi = x) else copy(shockPsi = x)
     }
 
-    /** Both pressures inside what the maker allows for [kit] at its travel and stroke. */
-    fun withinLimits(kit: Kit): Setup = withPsi(kit, true, forkPsi).withPsi(kit, false, shockPsi)
+    /** [v] spacers, kept inside the maker's limit, with the pressure lowered where that many allow less. */
+    fun withSpacers(kit: Kit, fork: Boolean, v: Int): Setup {
+        val row = kit.part(fork).spacerRow
+        val n = if (v < 0 || row == null) UNSET else v.coerceAtMost(row.max)
+        return (if (fork) copy(forkSpacers = n) else copy(shockSpacers = n)).let { it.withPsi(kit, fork, it.psi(fork)) }
+    }
+
+    /** The maker's factory count on each part whose count is not known. */
+    fun withFactorySpacers(kit: Kit): Setup = listOf(true, false).fold(this) { s, f ->
+        if (s.spacers(f) >= 0) s else s.withSpacers(kit, f, kit.part(f).stockSpacers(ebike))
+    }
+
+    /** Bike or e-bike: a factory count moves to the one for the other version. */
+    fun withEbike(kit: Kit, on: Boolean): Setup = listOf(true, false).fold(copy(ebike = on)) { s, f ->
+        s.withSpacers(kit, f, carrySpacers(spacers(f), kit.part(f), ebike, kit.part(f), on))
+    }
+
+    /** Spacers and pressures inside what the maker allows for [kit] at its travel and stroke. */
+    fun withinLimits(kit: Kit): Setup = withSpacers(kit, true, forkSpacers).withSpacers(kit, false, shockSpacers)
 
     /** "fork_psi", "shock_psi" or an adjuster key. */
     fun getSetting(kit: Kit, k: String): Int? = when (k) {
@@ -116,11 +137,21 @@ data class Setup(
     }
 
     /** The values that are the same kind of thing in both setups, in screen order. */
-    fun changesFrom(kit: Kit, p: Setup): List<Change> = buildList {
+    fun changesFrom(kit: Kit, other: Setup): List<Change> = buildList {
+        // As it would load: one saved at another travel or stroke can be past the limits at this one.
+        val p = other.withinLimits(kit)
+        // A profile saved before the app kept spacers says nothing about them.
+        fun spacerChange(fork: Boolean) {
+            val sp = kit.part(fork).takeIf { it.spacerRow != null }?.spacers ?: return
+            val was = p.spacers(fork); val now = spacers(fork)
+            if (was >= 0 && was != now) add(Change("${if (fork) "Fork" else "Shock"} ${sp.inText}", was, now, "spacers", sp.text(was), sp.text(now)))
+        }
         if (forkPsi != p.forkPsi) add(Change("Fork air", p.forkPsi, forkPsi, "psi"))
         kit.adjs.filter { it.fork }.forEach { a -> if (get(a) != p.get(a)) add(Change(a.label, p.get(a), get(a), "clicks")) }
+        spacerChange(true)
         kit.adjs.filter { !it.fork }.forEach { a -> if (get(a) != p.get(a)) add(Change(a.label, p.get(a), get(a), "clicks")) }
         if (shockPsi != p.shockPsi) add(Change("Shock air", p.shockPsi, shockPsi, "psi"))
+        spacerChange(false)
     }
 
     fun toJson(kit: Kit): JSONObject = JSONObject().apply {
@@ -131,15 +162,24 @@ data class Setup(
             val o = JSONObject().put("psi", psi(fork))
             kit.adjs.filter { it.fork == fork }.forEach { o.put(it.a.id, get(it)) }
             lever(fork)?.let { o.put("lever", it) }
+            if (spacers(fork) >= 0) o.put("spacers", spacers(fork))
             put(if (fork) "fork" else "shock", o)
         }
     }
 }
 
-data class Change(val label: String, val from: Int, val to: Int, val unit: String)
+/** [was] and [now]: the two values as shown. */
+data class Change(val label: String, val from: Int, val to: Int, val unit: String, val was: String = clicksText(from), val now: String = clicksText(to))
 
 /** A number of clicks as shown: "—" for a dial that is not set. */
 fun clicksText(v: Int): String = if (v < 0) "—" else "$v"
+
+/**
+ * The spacers on [to] when [from] had [now]: a factory count becomes the new size's or version's factory count,
+ * and one the rider has set stays, up to the new maximum.
+ */
+internal fun carrySpacers(now: Int, from: Part, fromEbike: Boolean, to: Part, toEbike: Boolean): Int =
+    if (now < 0 || now == from.stockSpacers(fromEbike)) to.stockSpacers(toEbike) else minOf(now, to.spacerRow?.max ?: Setup.UNSET)
 
 /** A new setup for [kit]: the parts' catalog defaults, or the baseline for 180 lb where they give none. */
 fun defaultSetup(kit: Kit): Setup {
@@ -153,8 +193,8 @@ fun defaultSetup(kit: Kit): Setup {
 }
 
 /**
- * Reads a saved setup (or profile) for [kit]. Values that are missing come from [d];
- * the JSON shape is the one the app has always saved (`fork: {psi, hsc, …}`, `shock: {psi, lsc, lsr, lever}`).
+ * Reads a saved setup (or profile) for [kit], as `fork: {psi, hsc, …, spacers}` and `shock: {psi, lsc, lsr, lever, spacers}`.
+ * Missing values come from [d], except the spacers: older saves have no count, so a missing one is left as not set.
  */
 fun parseSetup(o: JSONObject, kit: Kit, d: Setup = defaultSetup(kit)): Setup {
     val f = o.optJSONObject("fork"); val s = o.optJSONObject("shock")
@@ -172,6 +212,8 @@ fun parseSetup(o: JSONObject, kit: Kit, d: Setup = defaultSetup(kit)): Setup {
         shockPsi = s?.optInt("psi", d.shockPsi) ?: d.shockPsi,
         clicks = clicks,
         lever = kit.shock.lever?.let { l -> s?.optString("lever", d.lever ?: l.positions.first())?.takeIf { it in l.positions } ?: d.lever ?: l.positions.first() },
+        forkSpacers = f?.optInt("spacers", Setup.UNSET) ?: Setup.UNSET,
+        shockSpacers = s?.optInt("spacers", Setup.UNSET) ?: Setup.UNSET,
         forkLever = kit.fork.lever?.let { l -> f?.optString("lever", d.forkLever ?: l.positions.first())?.takeIf { it in l.positions } ?: d.forkLever ?: l.positions.first() },
     ).withinLimits(kit)
 }
@@ -222,16 +264,16 @@ fun baseline(kit: Kit, weight: Int, style: String, wheel: String, current: Setup
         "enduro" -> { fPsi += 4; sPsi += 8; bump(true, "lsc", -2); bump(true, "hsc", -1); bump(false, "lsc", -2) }
         "park" -> { fPsi += 7; sPsi += 15; bump(true, "lsc", -3); bump(true, "hsc", -2); bump(true, "hsr", -1); bump(false, "lsr", -1) }
     }
-    // Keep the air inside the part's published range after the offsets above.
-    fPsi = fPsi.coerceIn(kit.fork.sag.psiLo, maxOf(kit.fork.sag.psiLo, kit.fork.sag.maxPsi))
-    sPsi = sPsi.coerceIn(kit.shock.sag.psiLo, maxOf(kit.shock.sag.psiLo, kit.shock.sag.maxPsi))
+    // Spacers are inside the part, so a new starting point keeps the ones the rider has set.
+    fun spacers(fork: Boolean) = kit.part(fork).let { carrySpacers(current?.spacers(fork) ?: Setup.UNSET, it, current?.ebike ?: ebike, it, ebike) }
     return Setup(
         weightLbs = weight, style = style, wheel = wheel, ebike = ebike,
         forkPsi = fPsi, shockPsi = sPsi,
         clicks = kit.adjs.associate { a -> a.key to (clicks[a.key] ?: current?.get(a) ?: Setup.UNSET) },
         lever = kit.shock.lever?.positions?.first(),
         forkLever = kit.fork.lever?.positions?.first(),
-    )
+        forkSpacers = spacers(true), shockSpacers = spacers(false),
+    ).withinLimits(kit) // the offsets above can leave the part's published range
 }
 
 /**
@@ -247,8 +289,10 @@ fun resized(old: Kit, new: Kit, setup: Setup): Setup {
         val moved = s.copy(clicks = s.clicks + dials.associate { it.key to to.get(it) })
         if (fork) moved.copy(forkPsi = to.forkPsi) else moved.copy(shockPsi = to.shockPsi)
     }
-    // A pressure the rider set can be above the maximum at the new size.
-    return out.withinLimits(new)
+    // A pressure or a spacer count the rider set can be above the maximum at the new size.
+    return listOf(true, false).fold(out) { s, f ->
+        s.withSpacers(new, f, carrySpacers(s.spacers(f), old.part(f), s.ebike, new.part(f), s.ebike))
+    }
 }
 
 // ---------- Diagnose ----------
@@ -256,20 +300,66 @@ fun resized(old: Kit, new: Kit, setup: Setup): Setup {
 /** One dial change: [delta] in clicks out (negative = clockwise, firmer or slower). */
 data class Step(val fork: Boolean, val id: String, val delta: Int)
 
+/** More ([up]) or fewer spacers in one part. */
+data class SpacerStep(val fork: Boolean, val up: Boolean)
+
 class Symptom(
     val id: String,
     val name: String,
     val summary: String,
     val steps: List<Step>,
+    /** The other fix, for the symptoms that spacers help with. */
+    val spacer: SpacerStep? = null,
     private val text: (Kit, (Step) -> String) -> String,
 ) {
-    /** Shown only when the bike has every adjuster the fix turns, and each has a known value in [setup]. */
-    fun fits(kit: Kit, setup: Setup? = null): Boolean = steps.all { st ->
+    /** The bike has every adjuster the fix turns, and each has a known value in [setup]. */
+    fun dialsFit(kit: Kit, setup: Setup? = null): Boolean = steps.isNotEmpty() && steps.all { st ->
         val a = kit.adj(st.fork, st.id) ?: return@all false
         setup == null || setup.get(a) >= 0
     }
 
-    fun remedy(kit: Kit): String = text(kit) { s -> turn(kit, s) }
+    /** Shown only when the dials or the spacers can fix it on this bike. */
+    fun fits(kit: Kit, setup: Setup? = null): Boolean = dialsFit(kit, setup) || spacer != null && kit.part(spacer.fork).spacerRow != null
+
+    /** The spacer count to go to, or null when it is not known or already at its limit. */
+    fun spacersTo(kit: Kit, setup: Setup): Int? {
+        val st = spacer ?: return null
+        val part = kit.part(st.fork)
+        val row = part.spacerRow ?: return null
+        val now = setup.spacers(st.fork).takeIf { it >= 0 } ?: return null
+        val change = part.spacers!!.change
+        return (if (st.up) now + change else now - change).coerceIn(0, row.max).takeIf { it != now }
+    }
+
+    fun remedy(kit: Kit, setup: Setup): String =
+        listOfNotNull(if (dialsFit(kit, setup)) text(kit) { s -> turn(kit, s) } else null, spacerText(kit, setup)).joinToString(" ")
+
+    /** "If sag is right, changing the volume spacers from 1 to 2 (maximum 6) helps." */
+    private fun spacerText(kit: Kit, setup: Setup): String? {
+        val st = spacer ?: return null
+        val part = kit.part(st.fork)
+        val row = part.spacerRow ?: return null
+        val sp = part.spacers!!
+        val now = setup.spacers(st.fork)
+        val to = spacersTo(kit, setup)
+        val also = if (dialsFit(kit, setup)) "also " else ""
+        val limit = if (st.up) " (maximum ${sp.text(row.max)})" else ""
+        return when {
+            to != null -> "If sag is right, ${if (sp.position) "moving the token" else "changing the ${sp.inText}"} from ${sp.number(now)} to ${sp.text(to)}$limit ${also}helps."
+            now >= 0 -> if (st.up) "The ${sp.inText} ${verb(sp)} already at the maximum, ${sp.text(now)}." else "The ${sp.inText} ${verb(sp)} already at 0."
+            else -> {
+                val one = !sp.name.endsWith("s")
+                val what = when {
+                    sp.position -> if (st.up) "a higher token position" else "a lower token position"
+                    one -> if (st.up) "a larger ${sp.inText}" else "a smaller ${sp.inText}"
+                    else -> if (st.up) "more ${sp.inText}" else "fewer ${sp.inText}"
+                }
+                "If sag is right, $what ${also}${if (one) "helps" else "help"}. The ${if (st.fork) "fork" else "shock"}'s ${sp.inText} ${verb(sp)} not set in the app."
+            }
+        }
+    }
+
+    private fun verb(sp: Spacers) = if (sp.name.endsWith("s")) "are" else "is"
 
     /** "Fork LSC 2 clicks firmer". */
     fun action(kit: Kit): String = steps.joinToString(", ") { s ->
@@ -278,11 +368,21 @@ class Symptom(
         "${a.label} $n ${if (n == 1) "click" else "clicks"} ${if (s.delta < 0) a.a.inWord else a.a.outWord}"
     }
 
+    /** "Fork volume spacers 1 → 2", or null when there is no such change. */
+    fun spacerAction(kit: Kit, setup: Setup): String? {
+        val to = spacersTo(kit, setup) ?: return null
+        val fork = spacer!!.fork
+        val sp = kit.part(fork).spacers!!
+        return "${if (fork) "Fork" else "Shock"} ${sp.inText} ${sp.number(setup.spacers(fork))} → ${sp.text(to)}"
+    }
+
     /** Turns each dial; a dial with no known value is left as it is. */
     fun apply(kit: Kit, setup: Setup): Setup = steps.fold(setup) { acc, s ->
         val a = kit.adj(s.fork, s.id)!!
         if (acc.get(a) < 0) acc else acc.with(a, acc.get(a) + a.turnBy(s.delta))
     }
+
+    fun applySpacers(kit: Kit, setup: Setup): Setup = spacersTo(kit, setup)?.let { setup.withSpacers(kit, spacer!!.fork, it) } ?: setup
 
     companion object {
         /** "the fork's inner LSC knob 2 clicks clockwise (firmer)". */
@@ -314,10 +414,18 @@ val SYMPTOMS = listOf(
         "Rebound is too slow, so the shock cannot recover before the next hit.", listOf(Step(false, "lsr", 2))) { _, t ->
         "Turn ${t(Step(false, "lsr", 2))}."
     },
-    Symptom("bottoming_out", "Harsh bottom-out on medium drops",
-        "Not enough end-stroke support.", listOf(Step(true, "hsc", -1))) { kit, t ->
-        "If sag is right, turn ${t(Step(true, "hsc", -1))}." + (kit.shock.tips["bottoming"]?.let { " $it" } ?: "")
+    Symptom("fork_bottoming", "Fork bottoms out too easily",
+        "Not enough support at the end of the fork's travel.", listOf(Step(true, "hsc", -1)), SpacerStep(true, up = true)) { _, t ->
+        "Turn ${t(Step(true, "hsc", -1))}."
     },
+    Symptom("shock_bottoming", "Shock bottoms out too easily",
+        "Not enough support at the end of the shock's stroke.", listOf(Step(false, "hsc", -1)), SpacerStep(false, up = true)) { _, t ->
+        "Turn ${t(Step(false, "hsc", -1))}."
+    },
+    Symptom("fork_short", "Fork never uses all its travel",
+        "The fork gets too firm near the end of its travel.", emptyList(), SpacerStep(true, up = false)) { _, _ -> "" },
+    Symptom("shock_short", "Shock never uses all its stroke",
+        "The shock gets too firm near the end of its stroke.", emptyList(), SpacerStep(false, up = false)) { _, _ -> "" },
     Symptom("poor_traction", "Rear tire skips and loses grip on loose climbs",
         "The rear is too stiff to follow loose rock and roots.", listOf(Step(false, "lsr", 1), Step(false, "lsc", 1))) { _, t ->
         "Turn ${t(Step(false, "lsr", 1))} and ${t(Step(false, "lsc", 1))}, so the tire can follow the ground."

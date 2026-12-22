@@ -39,14 +39,17 @@ object AskAi {
 
     private class Spec(val label: String, val side: String, val key: String, val lo: Int, val hi: Int, val unit: String, val step: Int)
 
+    /** The spacers in a saved setup's fork or shock, or -1. */
+    private fun spacers(setup: JSONObject?, fork: Boolean): Int = setup?.optJSONObject(if (fork) "fork" else "shock")?.optInt("spacers", -1) ?: -1
+
     /** Air and every click adjuster of the bike's fork and shock, with their ranges. */
-    private fun settings(kit: Kit): LinkedHashMap<String, Spec> {
+    private fun settings(kit: Kit, setup: JSONObject?): LinkedHashMap<String, Spec> {
         val out = LinkedHashMap<String, Spec>()
         for (fork in listOf(true, false)) {
             val part = kit.part(fork)
             val side = if (fork) "fork" else "shock"
             val name = if (fork) "Fork" else "Shock"
-            out["${side}_psi"] = Spec("$name air", side, "psi", part.sag.psiLo, part.sag.maxPsi, "psi", part.sag.psiStep)
+            out["${side}_psi"] = Spec("$name air", side, "psi", part.sag.psiLo, part.maxPsi(spacers(setup, fork)), "psi", part.sag.psiStep)
             kit.adjs.filter { it.fork == fork }.forEach { a ->
                 out[a.key] = Spec(a.label, side, a.a.id, 0, a.max ?: 99, "clicks", 1)
             }
@@ -55,8 +58,8 @@ object AskAi {
     }
 
     /** The system prompt for this bike's parts. */
-    internal fun systemPrompt(kit: Kit): String {
-        val specs = settings(kit)
+    internal fun systemPrompt(kit: Kit, setup: JSONObject? = null): String {
+        val specs = settings(kit, setup)
         fun part(fork: Boolean): String {
             val p = kit.part(fork)
             val side = if (fork) "fork" else "shock"
@@ -69,6 +72,8 @@ object AskAi {
                 lines += "- ${a.key}: $range. ${a.a.what}"
             }
             p.lever?.let { l -> lines += "- The ${side}'s ${l.label.lowercase()} (${l.positions.joinToString("/")}) is set while riding; never change it." }
+            val row = p.spacerRow
+            p.spacers?.let { sp -> if (row != null) lines += "- ${sp.name}: ${if (sp.position) "one token in a numbered position, " else ""}0 to ${sp.text(row.max)}; more means more support near the end of the travel. They are inside the ${side}, so suggest a change to them in notes only, inside this range." }
             return lines.joinToString("\n")
         }
         return """You are a mountain-bike suspension tuner helping one rider set up their bike. The rider describes how they want the bike to feel; you suggest a few concrete changes to the settings below and explain each in plain words. The rider's message says whether it is an e-bike and which wheels it has.
@@ -104,7 +109,7 @@ How to tune:
                     "additionalProperties" to false,
                     "required" to listOf("setting", "to", "why"),
                     "properties" to mapOf(
-                        "setting" to mapOf("type" to "string", "enum" to settings(kit).keys.toList()),
+                        "setting" to mapOf("type" to "string", "enum" to settings(kit, null).keys.toList()),
                         "to" to mapOf("type" to "integer", "description" to "The new absolute value (psi or clicks out)."),
                         "why" to mapOf("type" to "string", "description" to "One or two sentences: what the rider will feel."),
                     ),
@@ -217,7 +222,7 @@ How to tune:
         if (wish.isEmpty()) throw Failure("No feel entered.")
         if (wish.length > 2000) throw Failure("Longer than 2000 characters.")
         val kit = Catalog.load(context).kitOf(setup)
-        val system = systemPrompt(kit)
+        val system = systemPrompt(kit, setup)
         val user = "Current setup:\n${describe(setup, kit)}\n\nThe feel I want:\n$wish"
         val text = if (p == Provider.NANO) {
             if (Nano.state() != Nano.State.READY) throw Failure("Gemini Nano is not ready on this phone.")
@@ -376,7 +381,7 @@ How to tune:
     /** Gemini Nano gets the answer's shape as words, since it is not asked for structured output. */
     internal fun nanoFormat(kit: Kit): String =
         "Answer with only a JSON object and no other text, in this shape: " +
-            "{\"summary\": string, \"changes\": [{\"setting\": one of ${settings(kit).keys.joinToString(", ")}, \"to\": integer, \"why\": string}], \"notes\": [string]}"
+            "{\"summary\": string, \"changes\": [{\"setting\": one of ${settings(kit, null).keys.joinToString(", ")}, \"to\": integer, \"why\": string}], \"notes\": [string]}"
 
     /** The JSON object in a reply: the whole reply, or the part between the first { and the last }. */
     internal fun jsonIn(text: String): JSONObject? {
@@ -411,7 +416,7 @@ How to tune:
 
     /** Clamp each change to its adjuster's range (air in the part's pump steps); drop no-ops and repeats. */
     internal fun clean(changes: List<JSONObject>, setup: JSONObject, kit: Kit): List<Change> {
-        val specs = settings(kit)
+        val specs = settings(kit, setup)
         val out = LinkedHashMap<String, Change>()
         for (c in changes) {
             val name = c.optString("setting")
@@ -430,7 +435,7 @@ How to tune:
         return out.values.toList()
     }
 
-    private fun describe(setup: JSONObject, kit: Kit): String {
+    internal fun describe(setup: JSONObject, kit: Kit): String {
         val f = setup.optJSONObject("fork") ?: JSONObject()
         val s = setup.optJSONObject("shock") ?: JSONObject()
         // Every value is cut short: the setup may come from the dashboard, and only
@@ -446,6 +451,14 @@ How to tune:
             "Shock now: ${v(s, "psi")} psi, ${dials(false, s)}" +
                 (kit.shock.lever?.let { l -> ", ${l.label.lowercase()} ${if (s.has("lever") && !s.isNull("lever")) v(s, "lever") else l.positions.first()}" } ?: "") + ".",
         )
+        for (fork in listOf(true, false)) {
+            val part = kit.part(fork)
+            val sp = part.spacers ?: continue
+            if (part.spacerRow == null) continue
+            val n = spacers(setup, fork)
+            val stock = part.stockSpacers(setup.optBoolean("ebike"))
+            lines += "${if (fork) "Fork" else "Shock"} ${sp.inText}: ${if (n < 0) "not known" else sp.text(n)}${if (stock >= 0) " (from the factory: ${sp.text(stock)})" else ""}."
+        }
         val sag = setup.optJSONObject("sag") ?: JSONObject()
         for ((side, stroke, label) in listOf(Triple("fork", kit.fork.sag.strokeMm, "Fork"), Triple("shock", kit.shock.sag.strokeMm, "Shock"))) {
             val r = sag.optJSONObject(side) ?: JSONObject()

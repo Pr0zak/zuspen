@@ -23,13 +23,16 @@ jumps") names the dials to turn, the direction and the number of clicks. Each bi
   with a published click count are drawn with their range. Hex sockets and turning levers are drawn as such, with the key size. Clicks are
   counted out from fully closed (turned fully clockwise). An open dial has a small drawing beside it that shows
   where the dial sits on the fork or shock.
+- **Volume spacers.** The number of volume spacers (FOX, Marzocchi) or Bottomless Tokens (RockShox) in the fork and shock
+  is kept with each profile, under Air, up to the maker's maximum for the travel or stroke. Forks start at the factory count.
 - **Manuals.** Each part links to the maker's own manual for its model years; links open in the browser.
 - **Starting values.** Fork pressure and rebound come from the maker's chart for the rider's weight, with its e-bike
   values where it gives them; RockShox's also depend on fork travel. Shock pressure starts at the makers' rule of rider
   weight in pounds as psi. Plush, Enduro and Park move air and compression from there; Park also slows rebound.
 - **Sag.** A measured sag in mm is shown as a percentage of travel against the target, with a pressure to try
   next: half of the full change, since an air spring firms up as it compresses.
-- **Symptoms.** Each symptom names the dials to turn, the direction and the number of clicks, with Undo.
+- **Symptoms.** Each symptom names the dials to turn, the direction and the number of clicks, or the change in
+  volume spacers, with Undo.
 - **Ask AI (optional).** A description of how the bike should feel gets suggested air and dial changes, from
   Claude, ChatGPT or Gemini with the rider's own API key, or from Gemini Nano on phones that have it (no key, no
   internet). Suggestions are kept inside each dial's range (0–99 clicks where the maker publishes no count).
@@ -59,7 +62,7 @@ as "—", not guessed. Other makers are not in the catalog yet.
 
 Setups, profiles and sag readings are kept on the phone; Android backup is off. API keys are stored encrypted with
 the Android Keystore. Ask AI sends the question to the chosen AI with the setup: fork and shock models, travel and
-stroke, dials and levers, sag readings with their dates, rider weight, riding style, wheels, the e-bike setting and
+stroke, dials and levers, volume spacers, sag readings with their dates, rider weight, riding style, wheels, the e-bike setting and
 the active profile's name. Gemini Nano answers on the phone. The app has no account and no analytics.
 
 ## Build
