@@ -18,7 +18,7 @@ jumps") names the dials to turn, the direction and the number of clicks. Each bi
 
 ## Install
 
-Zuspen runs on Android 11 or newer. It is not on Google Play, so the phone installs it from a file:
+Zuspen runs on Android 11 or newer. It is not on Google Play yet, so the phone installs it from a file:
 
 1. On the phone, open the [latest release](https://github.com/Pr0zak/zuspen/releases/latest).
 2. Under **Assets**, tap the file ending in `.apk`.
@@ -27,7 +27,7 @@ Zuspen runs on Android 11 or newer. It is not on Google Play, so the phone insta
 4. Tap **Install**. If Google Play Protect offers to scan the app, tap **Scan app**.
 5. Open Zuspen, choose the fork and shock, set the weight with riding gear on, and tap **Show starting values**.
 
-The exact words differ a little between phones.
+The wording differs between phones.
 
 ### Updates
 
@@ -38,16 +38,16 @@ new file over them with the steps above.
 
 ## What it does
 
-- **First start.** A new phone asks for the fork, the shock and the rider's weight with gear, then shows the
-  starting values.
+- **First start.** The app asks for the fork, the shock and the rider's weight with gear, then shows the starting
+  values.
 - **Bikes and profiles.** The bike's name at the top opens the list of bikes, to switch, add or edit one. Each bike has
   its own fork, shock, fork travel, shock stroke and e-bike setting. A row of buttons switches the profiles saved for the
   bike in use, and Edit beside them changes a profile's name, riding style or wheels. When the dials differ from the
   profile, the screen lists the changes with a Save button.
-- **Rider.** The Rider line on the main screen sets the weight, one for every bike and profile, the riding style and the
-  wheels, and shows the starting values for them.
+- **Rider.** The Rider line on the main screen sets the rider weight, riding style and wheels, and shows the starting
+  values for them. The weight is the same for every bike and profile.
 - **Dials.** The main screen has one row for the fork and one for the shock: air, compression and rebound. Knobs
-  with a published click count are drawn with their range. Hex sockets and turning levers are drawn as such, with the key size. Clicks are
+  with a published click count are drawn with their range. Dials turned with a hex key or a lever are drawn that way, with the key size. Clicks are
   counted out from fully closed (turned fully clockwise). An open dial has a small drawing beside it that shows
   where the dial sits on the fork or shock.
 - **Part details.** Tapping the fork or shock heading opens a page with its drawing, sizes, target sag,
@@ -55,11 +55,11 @@ new file over them with the steps above.
 - **Volume spacers.** The number of volume spacers (FOX, Marzocchi) or Bottomless Tokens (RockShox) in the fork and shock
   is kept with each profile, up to the maker's maximum for the travel or stroke. Forks start at the factory count. The spacer button in the Air tile sets it.
 - **Manuals.** A part's page links to the maker's own manual for its model years; links open in the browser.
-- **Starting values.** Fork pressure and rebound come from the maker's chart for the rider's weight, with its e-bike
-  values where it gives them; RockShox's also depend on fork travel. Shock pressure starts at the makers' rule of rider
+- **Starting values.** Fork pressure and rebound come from the maker's chart for the rider's weight, with the
+  maker's e-bike values where there are any; RockShox values also depend on fork travel. Shock pressure starts at the makers' rule of rider
   weight in pounds as psi. Plush, Enduro and Park move air and compression from there; Park also slows rebound.
 - **Sag.** A measured sag in mm is shown as a percentage of travel against the target, with a pressure to try
-  next: half of the full change, since an air spring firms up as it compresses.
+  next, half of the calculated change.
 - **Symptoms.** Each symptom names the dials to turn, the direction and the number of clicks, or the change in
   volume spacers, with Undo.
 - **Ask AI (optional).** A description of how the bike should feel gets suggested air and dial changes, from
@@ -88,7 +88,7 @@ and GRIP, 38 GRIP X2, 40 GRIP X2 and GRIP, AWL HD) and shocks (Float X Factory a
 Marzocchi forks (Super Z, Bomber Z1 and Z2) and the Bomber Air shock; and RockShox forks (ZEB, Lyrik and Pike from Base to
 Ultimate, Psylo, Domain Gold) and shocks (Super Deluxe, Vivid and Deluxe). Dials
 have the colors of the real ones where photos show them. Where each number comes from is in [`docs/PARTS.md`](docs/PARTS.md). A starting click the maker does not publish is shown
-as "—", not guessed. Other makers are not in the catalog yet.
+as "—". Other makers are not in the catalog yet.
 
 ## Privacy
 
@@ -109,6 +109,10 @@ Google's ML Kit, the library behind Gemini Nano, sends Google diagnostics about 
 There are two builds: `github` updates itself from the releases here, and `play` is for Google Play and has no updater.
 Release builds are signed with the key in `keystores/` (not in git). A tag `vX.Y.Z` matching `VERSION` builds the
 signed APK and Play bundle in GitHub Actions; the notes come from `release-notes/X.Y.Z.md`.
+
+## Credits
+
+Zuspen was built with [Claude Code](https://claude.com/claude-code), including the logo and the drawings.
 
 ## License
 
